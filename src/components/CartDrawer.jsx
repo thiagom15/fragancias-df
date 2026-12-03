@@ -1,10 +1,11 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { IoClose, IoTrashOutline } from "react-icons/io5";
 import { FaShoppingCart } from "react-icons/fa";
 import { WHATSAPP_URL } from "../config";
+import { lockScroll, unlockScroll } from "../scrollLock";
 
-const DRAG_CLOSE_THRESHOLD = 80;
-const DRAG_VELOCITY_THRESHOLD = 0.5;
+const SWIPE_DISTANCE_THRESHOLD = 80;
+const SWIPE_VELOCITY_THRESHOLD = 0.5;
 
 export function CartDrawer({
   isOpen,
@@ -15,53 +16,43 @@ export function CartDrawer({
   onUpdateQuantity,
   onRemoveItem,
 }) {
-  const panelRef = useRef(null);
-  const dragState = useRef({
-    dragging: false,
+  const swipeState = useRef({
     startX: 0,
     startY: 0,
     startTime: 0,
     lockedAxis: null,
   });
 
-  const [dragX, setDragX] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const [isSnappingClose, setIsSnappingClose] = useState(false);
+  useEffect(() => {
+    if (!isOpen) return;
+    lockScroll();
+    return () => unlockScroll();
+  }, [isOpen]);
+
+  const onCloseRef = useRef(onClose);
 
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "unset";
-      setIsSnappingClose(false);
-    }
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    window.history.pushState({ cartOpen: true }, "");
+
+    const handlePopState = () => {
+      onCloseRef.current();
+    };
+
+    window.addEventListener("popstate", handlePopState);
+
     return () => {
-      document.body.style.overflow = "unset";
+      window.removeEventListener("popstate", handlePopState);
+      if (window.history.state?.cartOpen) {
+        window.history.back();
+      }
     };
   }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) {
-      setDragX(0);
-      setIsDragging(false);
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (isOpen) {
-      window.history.pushState({ cartOpen: true }, "");
-
-      const handlePopState = () => {
-        onClose();
-      };
-
-      window.addEventListener("popstate", handlePopState);
-
-      return () => {
-        window.removeEventListener("popstate", handlePopState);
-      };
-    }
-  }, [isOpen, onClose]);
 
   const handleCheckoutWhatsApp = () => {
     if (cartItems.length === 0) return;
@@ -79,102 +70,66 @@ export function CartDrawer({
 
   const onTouchStart = (e) => {
     if (e.target.closest("button")) return;
-    const touch = e.touches[0];
-    dragState.current = {
-      dragging: true,
-      startX: touch.clientX,
-      startY: touch.clientY,
+    const t = e.touches[0];
+    swipeState.current = {
+      startX: t.clientX,
+      startY: t.clientY,
       startTime: Date.now(),
       lockedAxis: null,
     };
-    setIsDragging(true);
   };
 
   const onTouchMove = (e) => {
-    if (!dragState.current.dragging) return;
-    const touch = e.touches[0];
-    const deltaX = touch.clientX - dragState.current.startX;
-    const deltaY = touch.clientY - dragState.current.startY;
+    if (swipeState.current.lockedAxis) return;
+    const t = e.touches[0];
+    const deltaX = t.clientX - swipeState.current.startX;
+    const deltaY = t.clientY - swipeState.current.startY;
 
-    if (!dragState.current.lockedAxis) {
-      if (Math.abs(deltaX) > Math.abs(deltaY))
-        dragState.current.lockedAxis = "x";
-      else if (Math.abs(deltaY) > 8) dragState.current.lockedAxis = "y";
-    }
-
-    if (dragState.current.lockedAxis !== "x") return;
-    setDragX(deltaX > 0 ? deltaX : 0);
-  };
-
-  const onTouchEnd = () => {
-    if (!dragState.current.dragging) return;
-    dragState.current.dragging = false;
-    setIsDragging(false);
-
-    const elapsed = Date.now() - dragState.current.startTime;
-    const velocity = dragX / Math.max(elapsed, 1);
-
-    if (dragX > DRAG_CLOSE_THRESHOLD || velocity > DRAG_VELOCITY_THRESHOLD) {
-      setIsSnappingClose(true);
-      setDragX(window.innerWidth * 2);
-
-      setTimeout(() => {
-        onClose();
-        setIsSnappingClose(false);
-        setDragX(0);
-        dragState.current = {
-          dragging: false,
-          startX: 0,
-          startY: 0,
-          startTime: 0,
-          lockedAxis: null,
-        };
-      }, 700);
-    } else {
-      setDragX(0);
-      dragState.current = {
-        dragging: false,
-        startX: 0,
-        startY: 0,
-        startTime: 0,
-        lockedAxis: null,
-      };
+    if (Math.abs(deltaX) > Math.abs(deltaY) + 4) {
+      swipeState.current.lockedAxis = "x";
+    } else if (Math.abs(deltaY) > 12) {
+      swipeState.current.lockedAxis = "y";
     }
   };
 
-  const panelStyle = isDragging
-    ? { transform: `translateX(${dragX}px)`, transition: "none" }
-    : isSnappingClose
-      ? {
-          transform: `translateX(${dragX}px)`,
-          transition: "transform 700ms cubic-bezier(0.16, 1, 0.3, 1)",
-        }
-      : undefined;
+  const onTouchEnd = (e) => {
+    if (!swipeState.current.startTime) return;
+    if (swipeState.current.lockedAxis !== "x") {
+      swipeState.current.startTime = 0;
+      return;
+    }
 
-  const overlayStyle = isSnappingClose
-    ? { opacity: 0, transition: "opacity 700ms ease-in-out" }
-    : undefined;
+    const t = e.changedTouches[0];
+    const deltaX = t.clientX - swipeState.current.startX;
+    const elapsed = Date.now() - swipeState.current.startTime;
+    const velocity = deltaX / Math.max(elapsed, 1);
+
+    swipeState.current.startTime = 0;
+
+    const shouldClose =
+      deltaX > SWIPE_DISTANCE_THRESHOLD || velocity > SWIPE_VELOCITY_THRESHOLD;
+
+    if (shouldClose) {
+      onCloseRef.current();
+    }
+  };
 
   return (
     <>
       <div
-        style={overlayStyle}
-        className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-50 transition-all duration-700 ease-in-out ${
-          isOpen && !isSnappingClose
-            ? "opacity-100 visible"
-            : "opacity-0 invisible"
+        className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-50 transition-opacity duration-700 ease-in-out ${
+          isOpen ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
         onClick={onClose}
       />
 
       <div
-        ref={panelRef}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
-        style={panelStyle}
-        className={`fixed top-0 right-0 h-full w-full sm:w-112.5 bg-neutral-950 border-l border-white/10 z-50 shadow-2xl transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] transform will-change-transform ${
-          isOpen || isSnappingClose ? "translate-x-0" : "translate-x-full"
+        inert={!isOpen}
+        className={`fixed top-0 right-0 h-full w-full sm:w-112.5 bg-neutral-950 border-l border-white/10 z-50 shadow-2xl transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] transform will-change-transform ${
+          isOpen ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"
         }`}
       >
         <div className="flex items-center justify-between px-6 py-6 border-b border-white/10">
@@ -193,7 +148,7 @@ export function CartDrawer({
           </button>
         </div>
 
-        <div className="h-[calc(100vh-180px)] overflow-y-auto px-6 py-4 space-y-4">
+        <div className="h-[calc(100dvh-180px)] overflow-y-auto px-6 py-4 space-y-4">
           {cartItems.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center space-y-3">
               <FaShoppingCart className="text-neutral-700 text-5xl mb-2" />
@@ -253,6 +208,7 @@ export function CartDrawer({
                       onClick={() =>
                         onUpdateQuantity(item.id, item.quantity - 1)
                       }
+                      aria-label="Restar una unidad"
                       className="px-4 py-1.5 text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer text-lg font-medium"
                     >
                       -
@@ -264,6 +220,7 @@ export function CartDrawer({
                       onClick={() =>
                         onUpdateQuantity(item.id, item.quantity + 1)
                       }
+                      aria-label="Sumar una unidad"
                       className="px-4 py-1.5 text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer text-lg font-medium"
                     >
                       +

@@ -11,6 +11,7 @@ export function InstagramFeed() {
         const BEHOLD_URL = import.meta.env.VITE_BEHOLD_FEED_URL;
 
         const response = await fetch(BEHOLD_URL);
+        if (!response.ok) throw new Error("No se pudo cargar el feed");
         const data = await response.json();
 
         setPosts(data.posts ? data.posts.slice(0, 6) : []);
@@ -57,7 +58,7 @@ export function InstagramFeed() {
             >
               <img
                 src={post.mediaUrl}
-                alt="Instagram post"
+                alt="Publicación de Instagram de Fragancias DF"
                 loading="lazy"
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
               />

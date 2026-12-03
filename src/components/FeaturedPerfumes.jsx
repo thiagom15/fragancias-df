@@ -22,6 +22,7 @@ export function FeaturedSection() {
           .from("perfumes")
           .select("*")
           .eq("is_featured", true)
+          .order("name", { ascending: true })
           .limit(8);
 
         if (error) throw error;
@@ -67,6 +68,8 @@ export function FeaturedSection() {
     }
   };
 
+  if (!loading && perfumes.length === 0) return null;
+
   const cardWidth = "w-[240px] sm:w-[280px]";
 
   return (
@@ -86,6 +89,7 @@ export function FeaturedSection() {
           <div className="relative group">
             <button
               onClick={() => moveCarousel(-1)}
+              aria-label="Perfume anterior"
               className="hidden sm:flex absolute left-1/2 -ml-55 md:-ml-65 lg:-ml-75 top-1/2 -translate-y-1/2 z-30 bg-neutral-900/80 border border-white/10 hover:bg-amber-500 hover:text-black text-white w-12 h-12 items-center justify-center rounded-full backdrop-blur-md transition-all duration-300 shadow-xl opacity-100 hover:scale-110 cursor-pointer"
             >
               <svg
@@ -105,6 +109,7 @@ export function FeaturedSection() {
 
             <button
               onClick={() => moveCarousel(1)}
+              aria-label="Perfume siguiente"
               className="hidden sm:flex absolute right-1/2 -mr-55 md:-mr-65 lg:-mr-75 top-1/2 -translate-y-1/2 z-30 bg-neutral-900/80 border border-white/10 hover:bg-amber-500 hover:text-black text-white w-12 h-12 items-center justify-center rounded-full backdrop-blur-md transition-all duration-300 shadow-xl opacity-100 hover:scale-110 cursor-pointer"
             >
               <svg
@@ -162,12 +167,12 @@ export function FeaturedSection() {
                       isActive ? "border-amber-500/50 shadow-amber-500/20" : ""
                     }`}
                   >
-                    <div className="relative h-70 w-full flex items-center justify-center overflow-hidden bg-neutral-950 p-6">
+                    <div className="relative h-70 w-full flex items-center justify-center overflow-hidden bg-neutral-950 p-3">
                       <img
                         src={perfume.image_url}
                         alt={perfume.name}
                         className={`w-full h-full object-contain transition-transform duration-700 ${
-                          isActive ? "scale-110" : "scale-100"
+                          isActive ? "scale-130" : "scale-110"
                         }`}
                       />
 
@@ -211,7 +216,6 @@ export function FeaturedSection() {
           }, 10);
         }}
         perfume={selectedPerfume}
-        origin="search"
       />
     </section>
   );

@@ -26,7 +26,8 @@ export function Footer() {
 
         <div className="flex flex-col sm:flex-row justify-between items-center text-center sm:text-left gap-4 sm:gap-0 text-xs sm:text-sm">
           <p className="tracking-wide">
-            © 2026 Fragancias DF. Todos los derechos reservados.
+            © {new Date().getFullYear()} Fragancias DF. Todos los derechos
+            reservados.
           </p>
 
           <div className="flex gap-6">

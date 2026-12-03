@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Navbar, Footer } from "./components";
-import { Route, Routes, Navigate } from "react-router-dom";
+import { Route, Routes, Navigate, Link } from "react-router-dom";
 import HomePage from "./pages/home/HomePage";
 import CataloguePage from "./pages/catalogue/CataloguePage";
 import { CartDrawer } from "./components/CartDrawer";
@@ -44,6 +44,28 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
+function NotFound() {
+  return (
+    <section className="min-h-[70vh] flex flex-col items-center justify-center text-center px-6 pt-32 pb-16">
+      <p className="text-amber-500 text-xs tracking-[0.3em] uppercase mb-3">
+        Error 404
+      </p>
+      <h1 className="text-white text-3xl sm:text-4xl font-serif mb-4">
+        Página no encontrada
+      </h1>
+      <p className="text-neutral-400 text-sm mb-8">
+        La página que buscás no existe o fue movida.
+      </p>
+      <Link
+        to="/"
+        className="px-6 py-3 bg-amber-500 hover:bg-amber-600 text-black text-[11px] tracking-[0.3em] font-bold uppercase rounded-sm transition-colors"
+      >
+        Volver al inicio
+      </Link>
+    </section>
+  );
+}
+
 function MainLayout() {
   const {
     cartItems,
@@ -63,6 +85,7 @@ function MainLayout() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/catalogue" element={<CataloguePage />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
 
