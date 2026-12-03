@@ -22,10 +22,12 @@ export default function AdminDashboard() {
 
   const fetchData = async () => {
     setLoading(true);
-    const { data: perfumesData } = await supabase
+    const { data: perfumesData, error: perfumesError } = await supabase
       .from("perfumes")
       .select("*")
       .order("brand", { ascending: true });
+
+    if (perfumesError) console.error("Error cargando perfumes:", perfumesError);
 
     if (perfumesData) {
       setPerfumes(perfumesData);
@@ -104,23 +106,18 @@ export default function AdminDashboard() {
     setActualizandoPrecio(true);
 
     try {
-      const { data: perfumesData, error: fetchError } = await supabase
+      const { data: actualizados, error: updateError } = await supabase
         .from("perfumes")
+        .update({ price: nuevoPrecio })
+        .not("id", "is", null)
         .select("id");
 
-      if (fetchError) throw fetchError;
-      if (!perfumesData || perfumesData.length === 0) {
-        throw new Error("No se encontraron perfumes para actualizar.");
+      if (updateError) throw updateError;
+      if (!actualizados || actualizados.length === 0) {
+        throw new Error(
+          "No se actualizó ningún perfume. Revisá los permisos en Supabase.",
+        );
       }
-
-      const updatePromises = perfumesData.map((p) =>
-        supabase.from("perfumes").update({ price: nuevoPrecio }).eq("id", p.id),
-      );
-
-      const results = await Promise.all(updatePromises);
-      const hasError = results.some((res) => res.error);
-      if (hasError)
-        throw new Error("Algunos perfumes no se pudieron actualizar.");
 
       setPerfumes((prev) => prev.map((p) => ({ ...p, price: nuevoPrecio })));
       alert("¡Precio actualizado con éxito en toda la tienda!");
@@ -136,29 +133,55 @@ export default function AdminDashboard() {
     e.preventDefault();
     if (!nuevaNota.trim()) return;
 
-    await supabase.from("notas_admin").insert([{ texto: nuevaNota }]);
+    const { error } = await supabase
+      .from("notas_admin")
+      .insert([{ texto: nuevaNota }]);
+
+    if (error) {
+      console.error("Error guardando la nota:", error);
+      alert("No se pudo guardar la nota. Probá de nuevo.");
+      return;
+    }
 
     setNuevaNota("");
   };
 
   const completarNota = async (id) => {
-    await supabase.from("notas_admin").delete().eq("id", id);
+    const { error } = await supabase.from("notas_admin").delete().eq("id", id);
+
+    if (error) {
+      console.error("Error borrando la nota:", error);
+      alert("No se pudo borrar la nota. Probá de nuevo.");
+    }
   };
 
   const actualizarStock = async (id, nuevoStock) => {
     if (nuevoStock < 0) return;
 
+    const stockAnterior = perfumes.find((p) => p.id === id)?.stock;
+
     setPerfumes((prev) =>
       prev.map((p) => (p.id === id ? { ...p, stock: nuevoStock } : p)),
     );
 
-    await supabase.from("perfumes").update({ stock: nuevoStock }).eq("id", id);
+    const { error } = await supabase
+      .from("perfumes")
+      .update({ stock: nuevoStock })
+      .eq("id", id);
+
+    if (error) {
+      console.error("Error guardando el stock:", error);
+      setPerfumes((prev) =>
+        prev.map((p) => (p.id === id ? { ...p, stock: stockAnterior } : p)),
+      );
+      alert("No se pudo guardar el stock. Probá de nuevo.");
+    }
   };
 
   const filteredPerfumes = perfumes.filter(
     (p) =>
-      p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.brand.toLowerCase().includes(searchTerm.toLowerCase()),
+      (p.name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (p.brand || "").toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   return (
@@ -323,6 +346,7 @@ export default function AdminDashboard() {
                               (perfume.stock || 0) - 1,
                             )
                           }
+                          aria-label="Restar stock"
                           className="w-12 h-10 flex items-center justify-center text-white hover:bg-white/10 active:bg-white/20 transition rounded text-xl font-bold"
                         >
                           -
@@ -343,6 +367,7 @@ export default function AdminDashboard() {
                               (perfume.stock || 0) + 1,
                             )
                           }
+                          aria-label="Sumar stock"
                           className="w-12 h-10 flex items-center justify-center text-white hover:bg-white/10 active:bg-white/20 transition rounded text-xl font-bold"
                         >
                           +

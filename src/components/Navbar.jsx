@@ -7,19 +7,14 @@ import { SkeletonCard } from "./SkeletonCard";
 import { useCart } from "../context/CartContext";
 import { supabase } from "../supabaseClient";
 import { GenderGlobe } from "./GenderGlobe";
-import {
-  FaInstagram,
-  FaPhoneAlt,
-  FaBars,
-  FaTimes,
-  FaSearch,
-  FaShoppingCart,
-} from "react-icons/fa";
+import { FaBars, FaTimes, FaSearch, FaShoppingCart } from "react-icons/fa";
 
 export function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { totalCount, setIsCartOpen, addToCart } = useCart();
+
+  const cartContext = useCart() || {};
+  const { totalCount = 0, setIsCartOpen = () => {} } = cartContext;
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -29,13 +24,14 @@ export function Navbar() {
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [isResultsOpen, setIsResultsOpen] = useState(false);
+
   const [selectedPerfume, setSelectedPerfume] = useState(null);
 
   const navContainerRef = useRef(null);
   const searchBarRef = useRef(null);
   const resultsRef = useRef(null);
 
-  const skipHistoryBack = useRef(false);
+  const mobileSearchInputRef = useRef(null);
 
   const handleNavigate = useCallback(
     (path) => {
@@ -62,42 +58,43 @@ export function Navbar() {
     isMobileSearchOpen || isMobileMenuOpen || isResultsOpen || isModalOpen;
 
   useEffect(() => {
-    if (selectedPerfume) return;
+    if (!isAnythingOpen) return;
 
-    if (isAnythingOpen) {
-      window.history.pushState({ navbarOpen: true }, "");
+    window.history.pushState({ navbarOpen: true }, "");
 
-      const handlePopState = () => {
-        setIsMobileMenuOpen(false);
-        setIsMobileSearchOpen(false);
-        setIsResultsOpen(false);
-        setIsModalOpen(false);
-      };
+    const handlePopState = () => {
+      if (window.history.state?.navbarOpen) return;
 
-      window.addEventListener("popstate", handlePopState);
+      setIsMobileMenuOpen(false);
+      setIsMobileSearchOpen(false);
+      setIsResultsOpen(false);
+      setIsModalOpen(false);
+    };
 
-      return () => {
-        window.removeEventListener("popstate", handlePopState);
-        if (window.history.state?.navbarOpen && !skipHistoryBack.current) {
-          window.history.back();
-        }
-        skipHistoryBack.current = false;
-      };
+    window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      if (window.history.state?.navbarOpen) {
+        window.history.back();
+      }
+    };
+  }, [isAnythingOpen]);
+
+  useEffect(() => {
+    if (isMobileSearchOpen && mobileSearchInputRef.current) {
+      const timer = setTimeout(() => {
+        mobileSearchInputRef.current.focus();
+      }, 150);
+      return () => clearTimeout(timer);
     }
-  }, [isAnythingOpen, selectedPerfume]);
+  }, [isMobileSearchOpen]);
 
   useEffect(() => {
     function handleClickOutside(event) {
       if (selectedPerfume) return;
-
       if (event.target.closest(".search-result-card")) return;
-
-      if (
-        event.target.closest('[role="dialog"]') ||
-        event.target.closest(".fixed.inset-0")
-      ) {
-        return;
-      }
+      if (event.target.closest('[role="dialog"]')) return;
 
       const isOutsideNav =
         navContainerRef.current &&
@@ -118,35 +115,6 @@ export function Navbar() {
   }, [selectedPerfume]);
 
   useEffect(() => {
-    if (!isMobileSearchOpen) return;
-
-    function handleScrollOutside(event) {
-      if (window.innerWidth >= 640) return;
-      if (selectedPerfume) return;
-
-      const isInsideSearch =
-        searchBarRef.current && searchBarRef.current.contains(event.target);
-      const isInsideResults =
-        resultsRef.current && resultsRef.current.contains(event.target);
-
-      if (isInsideSearch || isInsideResults) return;
-
-      setIsMobileSearchOpen(false);
-      setIsResultsOpen(false);
-    }
-
-    window.addEventListener("wheel", handleScrollOutside, { passive: true });
-    window.addEventListener("touchmove", handleScrollOutside, {
-      passive: true,
-    });
-
-    return () => {
-      window.removeEventListener("wheel", handleScrollOutside);
-      window.removeEventListener("touchmove", handleScrollOutside);
-    };
-  }, [isMobileSearchOpen, selectedPerfume]);
-
-  useEffect(() => {
     if (!searchTerm.trim()) {
       setResults([]);
       setLoading(false);
@@ -159,7 +127,6 @@ export function Navbar() {
 
     const timer = setTimeout(async () => {
       const cleanTerm = searchTerm.replace(/[,()%*\\]/g, " ").trim();
-
       if (!cleanTerm) {
         setResults([]);
         setLoading(false);
@@ -273,14 +240,8 @@ export function Navbar() {
                 const nextState = !isMobileSearchOpen;
                 setIsMobileSearchOpen(nextState);
                 setIsMobileMenuOpen(false);
-
-                if (nextState && searchTerm.trim()) {
-                  setIsResultsOpen(true);
-                }
+                if (nextState && searchTerm.trim()) setIsResultsOpen(true);
               }}
-              aria-label={
-                isMobileSearchOpen ? "Cerrar buscador" : "Abrir buscador"
-              }
             >
               <div className="w-5 h-5 flex items-center justify-center">
                 {isMobileSearchOpen ? (
@@ -298,7 +259,6 @@ export function Navbar() {
                 setIsMobileSearchOpen(false);
                 setIsResultsOpen(false);
               }}
-              aria-label={isMobileMenuOpen ? "Cerrar Menú" : "Abrir Menú"}
             >
               <div className="w-5 h-5 flex items-center justify-center">
                 {isMobileMenuOpen ? (
@@ -313,11 +273,7 @@ export function Navbar() {
 
         <div className="absolute w-full left-0 px-4 sm:px-0 top-full mt-2 flex flex-col gap-2 z-50">
           <div
-            className={`sm:hidden transition-all duration-300 origin-top ${
-              isMobileSearchOpen
-                ? "opacity-100 scale-y-100 h-11"
-                : "opacity-0 scale-y-0 h-0 overflow-hidden pointer-events-none"
-            }`}
+            className={`sm:hidden transition-all duration-300 origin-top ${isMobileSearchOpen ? "opacity-100 scale-y-100 h-11" : "opacity-0 scale-y-0 h-0 overflow-hidden pointer-events-none"}`}
           >
             <div
               ref={searchBarRef}
@@ -328,7 +284,7 @@ export function Navbar() {
                 setSearchTerm={setSearchTerm}
                 setIsResultsOpen={setIsResultsOpen}
                 handleClear={handleClear}
-                autoFocus={isMobileSearchOpen}
+                inputRef={mobileSearchInputRef}
               />
             </div>
           </div>
@@ -393,6 +349,7 @@ export function Navbar() {
                         key={perfume.id}
                         className="search-result-card group cursor-pointer flex flex-col justify-between relative overflow-hidden bg-neutral-900/50 border border-white/5 rounded-sm transition-all duration-500 hover:border-amber-500/50 hover:bg-neutral-900/80"
                         onClick={(e) => {
+                          e.preventDefault();
                           e.stopPropagation();
                           setSelectedPerfume(perfume);
                         }}
@@ -403,14 +360,13 @@ export function Navbar() {
                             alt={perfume.name}
                             className="w-full scale-150 h-full object-contain p-3 transition-transform duration-700 group-hover:scale-145"
                           />
-
                           <GenderGlobe
                             isMale={perfume.is_male}
                             className="absolute bottom-2 left-2"
                           />
                         </div>
                         <div className="bg-black/40 py-1 px-2 text-center text-neutral-500 text-[9px] tracking-wider uppercase border-t border-b border-white/5">
-                          Imágen ilustrativa
+                          Imagen ilustrativa
                         </div>
                         <div className="p-3 text-center flex flex-col grow justify-between">
                           <div>
@@ -448,8 +404,6 @@ export function Navbar() {
         isOpen={!!selectedPerfume}
         onClose={() => setSelectedPerfume(null)}
         perfume={selectedPerfume}
-        origin="search"
-        onAddToCart={addToCart}
       />
     </header>
   );
@@ -461,11 +415,13 @@ function SearchInput({
   setIsResultsOpen,
   handleClear,
   autoFocus = false,
+  inputRef = null,
 }) {
   return (
     <>
       <FaSearch className="text-amber-500 text-xs ml-1 mr-2 shrink-0" />
       <input
+        ref={inputRef}
         type="text"
         value={searchTerm}
         onChange={(e) => {
