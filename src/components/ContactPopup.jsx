@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { FaPhoneAlt, FaInstagram } from "react-icons/fa";
+import { WHATSAPP_URL, WHATSAPP_DISPLAY } from "../config";
 
 export default function ContactPopup({ isOpen, onClose, title, children }) {
   useEffect(() => {
@@ -28,7 +29,7 @@ export default function ContactPopup({ isOpen, onClose, title, children }) {
           )}
           <div className="text-gray-300 space-y-4">
             <a
-              href="https://wa.me/5492364674352"
+              href={WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-3 text-sm hover:text-amber-500 transition-colors group"
@@ -36,7 +37,7 @@ export default function ContactPopup({ isOpen, onClose, title, children }) {
               <span className="text-amber-500 group-hover:scale-110 transition-transform">
                 <FaPhoneAlt />
               </span>
-              +54 9 2364 674352
+              {WHATSAPP_DISPLAY}
             </a>
 
             <a

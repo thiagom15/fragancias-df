@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { FaWhatsapp } from "react-icons/fa";
+import { WHATSAPP_URL } from "../config";
 
 export function WhatsAppButton() {
   const [isFooterVisible, setIsFooterVisible] = useState(false);
@@ -19,7 +20,7 @@ export function WhatsAppButton() {
 
   return (
     <a
-      href="https://wa.me/5492364674352?text=Hola%20quiero%20consultar%20por%20un%20perfume"
+      href={`${WHATSAPP_URL}?text=Hola%20quiero%20consultar%20por%20un%20perfume`}
       target="_blank"
       rel="noopener noreferrer"
       className={`fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 transition-all duration-300 ${

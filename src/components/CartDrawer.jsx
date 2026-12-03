@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { IoClose, IoTrashOutline } from "react-icons/io5";
 import { FaShoppingCart } from "react-icons/fa";
+import { WHATSAPP_URL } from "../config";
 
 const DRAG_CLOSE_THRESHOLD = 80;
 const DRAG_VELOCITY_THRESHOLD = 0.5;
@@ -71,7 +72,7 @@ export function CartDrawer({
     });
     message += `\n*Total a pagar: $${totalPrice.toLocaleString("es-AR")}*`;
     window.open(
-      `https://wa.me/542364674352?text=${encodeURIComponent(message)}`,
+      `${WHATSAPP_URL}?text=${encodeURIComponent(message)}`,
       "_blank",
     );
   };

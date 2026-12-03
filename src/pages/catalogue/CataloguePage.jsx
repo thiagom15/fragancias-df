@@ -25,7 +25,8 @@ export default function CataloguePage() {
         const { data, error } = await supabase
           .from("perfumes")
           .select("*")
-          .eq("is_featured", false);
+          .order("brand", { ascending: true })
+          .order("name", { ascending: true });
 
         if (error) throw error;
         setPerfumes(data || []);
@@ -164,7 +165,7 @@ export default function CataloguePage() {
                     />
                   </div>
                   <div className="bg-black/40 py-1.5 px-2 sm:px-3 text-center text-neutral-500 text-[9px] sm:text-[11px] tracking-wider uppercase border-t border-b border-white/5">
-                    Imágen ilustrativa
+                    Imagen ilustrativa
                   </div>
                   <div className="p-3 sm:p-6 text-center flex flex-col grow justify-between">
                     <div>

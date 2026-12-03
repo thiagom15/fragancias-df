@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { IoClose } from "react-icons/io5";
 import { FaShoppingCart } from "react-icons/fa";
 import { useCart } from "../context/CartContext";
+import { WHATSAPP_URL } from "../config";
 
 const DRAG_CLOSE_THRESHOLD = 80;
 const DRAG_VELOCITY_THRESHOLD = 0.5;
@@ -66,7 +67,7 @@ export function ProductDrawer({
   const handleWhatsApp = () => {
     const message = `Hola! Me gustaría consultar por el perfume: ${perfume.name} de ${perfume.brand}`;
     window.open(
-      `https://wa.me/542364674352?text=${encodeURIComponent(message)}`,
+      `${WHATSAPP_URL}?text=${encodeURIComponent(message)}`,
       "_blank",
     );
   };
