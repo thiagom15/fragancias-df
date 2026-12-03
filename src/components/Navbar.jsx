@@ -158,11 +158,19 @@ export function Navbar() {
     setIsResultsOpen(true);
 
     const timer = setTimeout(async () => {
+      const cleanTerm = searchTerm.replace(/[,()%*\\]/g, " ").trim();
+
+      if (!cleanTerm) {
+        setResults([]);
+        setLoading(false);
+        return;
+      }
+
       try {
         const { data, error } = await supabase
           .from("perfumes")
           .select("*")
-          .or(`name.ilike.%${searchTerm}%,brand.ilike.%${searchTerm}%`)
+          .or(`name.ilike.%${cleanTerm}%,brand.ilike.%${cleanTerm}%`)
           .limit(8);
 
         if (error) throw error;

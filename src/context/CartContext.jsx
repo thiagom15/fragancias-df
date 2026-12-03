@@ -41,30 +41,28 @@ export function CartProvider({ children }) {
         if (error) throw error;
         if (!updatedProducts) return;
 
-        let hasChanges = false;
+        setCartItems((prev) =>
+          prev.map((item) => {
+            const currentProduct = updatedProducts.find(
+              (p) => p.id === item.id,
+            );
 
-        const newCartItems = cartItems.map((item) => {
-          const currentProduct = updatedProducts.find((p) => p.id === item.id);
+            if (!currentProduct) return item;
 
-          if (currentProduct) {
             if (
-              currentProduct.price !== item.price ||
-              currentProduct.stock !== item.stock
+              currentProduct.price === item.price &&
+              currentProduct.stock === item.stock
             ) {
-              hasChanges = true;
-              return {
-                ...item,
-                price: currentProduct.price,
-                stock: currentProduct.stock,
-              };
+              return item;
             }
-          }
-          return item;
-        });
 
-        if (hasChanges) {
-          setCartItems(newCartItems);
-        }
+            return {
+              ...item,
+              price: currentProduct.price,
+              stock: currentProduct.stock,
+            };
+          }),
+        );
       } catch (err) {
         console.error("Error sincronizando precios del carrito:", err);
       }

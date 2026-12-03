@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { FaWhatsapp, FaInstagram, FaSprayCan } from "react-icons/fa";
 import { MiniGameModal } from "./MiniGameModal";
+import { WHATSAPP_URL } from "../config";
 
 export function Footer() {
   const [isGameOpen, setIsGameOpen] = useState(false);
@@ -30,7 +31,7 @@ export function Footer() {
 
           <div className="flex gap-6">
             <a
-              href="https://wa.me/5492364674352"
+              href={WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="transition-transform hover:scale-110"
