@@ -3,6 +3,9 @@ import { supabase } from "../supabaseClient";
 import { ProductDrawer } from "./ProductDrawer";
 import { SkeletonCard } from "./SkeletonCard";
 import { GenderGlobe } from "./GenderGlobe";
+import { SinStockBadge } from "./SinStockBadge";
+import { sinStock } from "../stock";
+import { AddToCartButton } from "./AddToCartButton";
 
 export function FeaturedSection() {
   const [perfumes, setPerfumes] = useState([]);
@@ -173,8 +176,16 @@ export function FeaturedSection() {
                         alt={perfume.name}
                         className={`w-full h-full object-contain transition-transform duration-700 ${
                           isActive ? "scale-130" : "scale-110"
-                        }`}
+                        } ${sinStock(perfume) ? "grayscale" : ""}`}
                       />
+                      {sinStock(perfume) && <SinStockBadge size="lg" />}
+                      {isActive && (
+                        <AddToCartButton
+                          perfume={perfume}
+                          size="lg"
+                          className="bottom-3 right-3"
+                        />
+                      )}
 
                       <GenderGlobe
                         isMale={perfume.is_male}

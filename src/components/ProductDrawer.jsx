@@ -5,6 +5,8 @@ import { FaShoppingCart } from "react-icons/fa";
 import { useCart } from "../context/CartContext";
 import { WHATSAPP_URL } from "../config";
 import { lockScroll, unlockScroll } from "../scrollLock";
+import { SinStockBadge } from "./SinStockBadge";
+import { sinStock, stockDisponible } from "../stock";
 
 const SWIPE_DISTANCE_THRESHOLD = 80;
 const SWIPE_VELOCITY_THRESHOLD = 0.5;
@@ -80,6 +82,8 @@ export function ProductDrawer({ isOpen, onClose, perfume: perfumeProp }) {
     };
   }, [isOpen]);
 
+  const agotado = !!shownPerfume && sinStock(shownPerfume);
+
   const handleWhatsApp = () => {
     const message = `Hola! Me gustaría consultar por el perfume: ${shownPerfume?.name} de ${shownPerfume?.brand}`;
     window.open(
@@ -89,6 +93,7 @@ export function ProductDrawer({ isOpen, onClose, perfume: perfumeProp }) {
   };
 
   const handleAddAndClose = () => {
+    if (agotado) return;
     if (window.history.state?.productOpen) {
       let done = false;
       const finish = () => {
@@ -194,12 +199,15 @@ export function ProductDrawer({ isOpen, onClose, perfume: perfumeProp }) {
 
         <div className="flex-1 overflow-y-auto px-6 py-8 sm:p-10 flex flex-col justify-between">
           <div>
-            <div className="w-full aspect-square bg-white/5 rounded-sm overflow-hidden mb-6 sm:mb-10 flex items-center justify-center border border-white/5">
+            <div className="relative w-full aspect-square bg-white/5 rounded-sm overflow-hidden mb-6 sm:mb-10 flex items-center justify-center border border-white/5">
               <img
                 src={shownPerfume?.image_url}
                 alt={shownPerfume?.name}
-                className="w-full h-full object-contain scale-110 transition-transform duration-500 hover:scale-125"
+                className={`w-full h-full object-contain scale-110 transition-transform duration-500 hover:scale-125 ${
+                  agotado ? "grayscale" : ""
+                }`}
               />
+              {agotado && <SinStockBadge size="lg" />}
             </div>
 
             <div className="space-y-6">
@@ -215,6 +223,14 @@ export function ProductDrawer({ isOpen, onClose, perfume: perfumeProp }) {
               <div className="text-amber-500 font-bold text-lg sm:text-xl tracking-wide">
                 ${Number(shownPerfume?.price || 18000).toLocaleString("es-AR")}
               </div>
+
+              {!agotado && Number.isFinite(stockDisponible(shownPerfume)) && (
+                <p className="text-neutral-500 text-[11px] tracking-wider -mt-3">
+                  {stockDisponible(shownPerfume) === 1
+                    ? "Última unidad disponible"
+                    : `${stockDisponible(shownPerfume)} disponibles`}
+                </p>
+              )}
 
               {shownPerfume?.notes && (
                 <div className="pt-6 sm:pt-8 border-t border-white/10">
@@ -232,17 +248,22 @@ export function ProductDrawer({ isOpen, onClose, perfume: perfumeProp }) {
           <div className="space-y-3 mt-8 sm:mt-12">
             <button
               onClick={handleAddAndClose}
-              className="cursor-pointer w-full py-4 bg-neutral-900 border border-amber-500/50 text-amber-400 text-[11px] tracking-[0.3em] font-bold hover:bg-amber-500 hover:text-black transition-all duration-300 uppercase rounded-sm flex items-center justify-center gap-2 shadow-lg"
+              disabled={agotado}
+              className={`w-full py-4 bg-neutral-900 border text-[11px] tracking-[0.3em] font-bold transition-all duration-300 uppercase rounded-sm flex items-center justify-center gap-2 shadow-lg ${
+                agotado
+                  ? "border-white/10 text-white/30 cursor-not-allowed"
+                  : "cursor-pointer border-amber-500/50 text-amber-400 hover:bg-amber-500 hover:text-black"
+              }`}
             >
               <FaShoppingCart size={14} />
-              Añadir al Carrito
+              {agotado ? "Sin stock" : "Añadir al Carrito"}
             </button>
 
             <button
               onClick={handleWhatsApp}
               className="cursor-pointer w-full py-4 bg-amber-500 text-black text-[11px] tracking-[0.3em] font-bold hover:bg-amber-600 transition-all duration-300 uppercase rounded-sm shadow-lg"
             >
-              Compra por WhatsApp
+              {agotado ? "Consultar disponibilidad" : "Compra por WhatsApp"}
             </button>
           </div>
         </div>

@@ -7,6 +7,9 @@ import { SkeletonCard } from "./SkeletonCard";
 import { useCart } from "../context/CartContext";
 import { supabase } from "../supabaseClient";
 import { GenderGlobe } from "./GenderGlobe";
+import { SinStockBadge } from "./SinStockBadge";
+import { sinStock } from "../stock";
+import { AddToCartButton } from "./AddToCartButton";
 import { FaBars, FaTimes, FaSearch, FaShoppingCart } from "react-icons/fa";
 
 export function Navbar() {
@@ -14,7 +17,11 @@ export function Navbar() {
   const location = useLocation();
 
   const cartContext = useCart() || {};
-  const { totalCount = 0, setIsCartOpen = () => {} } = cartContext;
+  const {
+    totalCount = 0,
+    isCartOpen = false,
+    setIsCartOpen = () => {},
+  } = cartContext;
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -92,9 +99,11 @@ export function Navbar() {
 
   useEffect(() => {
     function handleClickOutside(event) {
+      if (isCartOpen || isModalOpen) return;
       if (selectedPerfume) return;
       if (event.target.closest(".search-result-card")) return;
       if (event.target.closest('[role="dialog"]')) return;
+      if (event.target.closest("[data-toast]")) return;
 
       const isOutsideNav =
         navContainerRef.current &&
@@ -112,7 +121,7 @@ export function Navbar() {
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [selectedPerfume]);
+  }, [selectedPerfume, isCartOpen, isModalOpen]);
 
   useEffect(() => {
     if (!searchTerm.trim()) {
@@ -358,7 +367,15 @@ export function Navbar() {
                           <img
                             src={perfume.image_url}
                             alt={perfume.name}
-                            className="w-full scale-150 h-full object-contain p-3 transition-transform duration-700 group-hover:scale-145"
+                            className={`w-full scale-150 h-full object-contain p-3 transition-transform duration-700 group-hover:scale-145 ${
+                              sinStock(perfume) ? "grayscale" : ""
+                            }`}
+                          />
+                          {sinStock(perfume) && <SinStockBadge size="sm" />}
+                          <AddToCartButton
+                            perfume={perfume}
+                            size="sm"
+                            className="bottom-2 right-2"
                           />
                           <GenderGlobe
                             isMale={perfume.is_male}

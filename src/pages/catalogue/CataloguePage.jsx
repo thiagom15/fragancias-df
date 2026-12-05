@@ -5,6 +5,28 @@ import { WhatsAppButton } from "../../components/WhatsAppButton";
 import { ScrollToTop } from "../../components/ScrollToTopButton";
 import { SkeletonCard } from "../../components/SkeletonCard";
 import { GenderGlobe } from "../../components/GenderGlobe";
+import { SinStockBadge } from "../../components/SinStockBadge";
+import { sinStock } from "../../stock";
+import { AddToCartButton } from "../../components/AddToCartButton";
+
+const collator = new Intl.Collator("es", {
+  sensitivity: "base",
+  numeric: true,
+});
+
+function ordenarPerfumes(lista) {
+  return [...lista].sort((a, b) => {
+    const porStock = Number(sinStock(a)) - Number(sinStock(b));
+    if (porStock) return porStock;
+
+    if (!a.brand !== !b.brand) return a.brand ? -1 : 1;
+
+    return (
+      collator.compare(a.brand || "", b.brand || "") ||
+      collator.compare(a.name || "", b.name || "")
+    );
+  });
+}
 
 export default function CataloguePage() {
   const [perfumes, setPerfumes] = useState([]);
@@ -19,14 +41,10 @@ export default function CataloguePage() {
     async function fetchPerfumes() {
       try {
         setLoading(true);
-        const { data, error } = await supabase
-          .from("perfumes")
-          .select("*")
-          .order("brand", { ascending: true })
-          .order("name", { ascending: true });
+        const { data, error } = await supabase.from("perfumes").select("*");
 
         if (error) throw error;
-        setPerfumes(data || []);
+        setPerfumes(ordenarPerfumes(data || []));
       } catch (error) {
         console.error("Error cargando perfumes:", error.message);
       } finally {
@@ -37,7 +55,10 @@ export default function CataloguePage() {
   }, []);
 
   const marcas = useMemo(
-    () => [...new Set(perfumes.map((p) => p.brand).filter(Boolean))].sort(),
+    () =>
+      [...new Set(perfumes.map((p) => p.brand).filter(Boolean))].sort(
+        collator.compare,
+      ),
     [perfumes],
   );
 
@@ -153,7 +174,15 @@ export default function CataloguePage() {
                     <img
                       src={perfume.image_url}
                       alt={perfume.name}
-                      className="w-full h-full object-contain p-4 sm:p-6 scale-150 sm:scale-125 sm:group-hover:scale-135 transition-transform duration-700"
+                      className={`w-full h-full object-contain p-4 sm:p-6 scale-150 sm:scale-125 sm:group-hover:scale-135 transition-transform duration-700 ${
+                        sinStock(perfume) ? "grayscale" : ""
+                      }`}
+                    />
+                    {sinStock(perfume) && <SinStockBadge size="md" />}
+                    <AddToCartButton
+                      perfume={perfume}
+                      size="md"
+                      className="bottom-2 right-2"
                     />
 
                     <GenderGlobe
