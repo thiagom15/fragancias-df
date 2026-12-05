@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import DFLogoNav from "../assets/DFLogoNav.avif";
 import ContactPopup from "./ContactPopup";
@@ -8,8 +8,11 @@ import { useCart } from "../context/CartContext";
 import { supabase } from "../supabaseClient";
 import { GenderGlobe } from "./GenderGlobe";
 import { SinStockBadge } from "./SinStockBadge";
-import { sinStock } from "../stock";
+import { sinStock, ordenarPerfumes } from "../stock";
 import { AddToCartButton } from "./AddToCartButton";
+import { useProgressiveList } from "../hooks/useProgressiveList";
+
+const MAX_RESULTADOS = 300;
 import { FaBars, FaTimes, FaSearch, FaShoppingCart } from "react-icons/fa";
 
 export function Navbar() {
@@ -134,6 +137,8 @@ export function Navbar() {
     setLoading(true);
     setIsResultsOpen(true);
 
+    let cancelado = false;
+
     const timer = setTimeout(async () => {
       const cleanTerm = searchTerm.replace(/[,()%*\\]/g, " ").trim();
       if (!cleanTerm) {
@@ -147,19 +152,44 @@ export function Navbar() {
           .from("perfumes")
           .select("*")
           .or(`name.ilike.%${cleanTerm}%,brand.ilike.%${cleanTerm}%`)
-          .limit(8);
+          .order("brand", { ascending: true })
+          .order("name", { ascending: true })
+          .limit(MAX_RESULTADOS);
 
         if (error) throw error;
-        setResults(data || []);
+        if (!cancelado) setResults(data || []);
       } catch (error) {
         console.error("Error buscando perfumes:", error.message);
       } finally {
-        setLoading(false);
+        if (!cancelado) setLoading(false);
       }
     }, 300);
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelado = true;
+      clearTimeout(timer);
+    };
   }, [searchTerm]);
+
+  const resultadosOrdenados = useMemo(
+    () => ordenarPerfumes(results),
+    [results],
+  );
+  const [resultsScrollRoot, setResultsScrollRoot] = useState(null);
+  const {
+    visibleItems: resultadosVisibles,
+    hasMore: hayMasResultados,
+    sentinelRef: resultsSentinelRef,
+  } = useProgressiveList(resultadosOrdenados, {
+    initial: 8,
+    step: 8,
+    root: resultsScrollRoot,
+    rootMargin: "0px 0px 240px 0px",
+  });
+
+  useEffect(() => {
+    if (resultsScrollRoot) resultsScrollRoot.scrollTop = 0;
+  }, [results, resultsScrollRoot]);
 
   const isDesktop =
     typeof window !== "undefined" ? window.innerWidth >= 640 : false;
@@ -350,10 +380,17 @@ export function Navbar() {
               ) : (
                 <div>
                   <p className="text-neutral-400 text-[10px] tracking-[0.2em] uppercase mb-3 text-center sm:text-left">
-                    Resultados encontrados ({results.length})
+                    Resultados encontrados (
+                    {results.length >= MAX_RESULTADOS
+                      ? `${MAX_RESULTADOS}+`
+                      : results.length}
+                    )
                   </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 max-h-[60vh] overflow-y-auto overscroll-contain p-1">
-                    {results.map((perfume) => (
+                  <div
+                    ref={setResultsScrollRoot}
+                    className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 max-h-[60vh] overflow-y-auto overscroll-contain p-1"
+                  >
+                    {resultadosVisibles.map((perfume) => (
                       <div
                         key={perfume.id}
                         className="search-result-card group cursor-pointer flex flex-col justify-between relative overflow-hidden bg-neutral-900/50 border border-white/5 rounded-sm transition-all duration-500 hover:border-amber-500/50 hover:bg-neutral-900/80"
@@ -367,6 +404,8 @@ export function Navbar() {
                           <img
                             src={perfume.image_url}
                             alt={perfume.name}
+                            loading="lazy"
+                            decoding="async"
                             className={`w-full scale-150 h-full object-contain p-3 transition-transform duration-700 group-hover:scale-145 ${
                               sinStock(perfume) ? "grayscale" : ""
                             }`}
@@ -403,6 +442,16 @@ export function Navbar() {
                         </div>
                       </div>
                     ))}
+                    {hayMasResultados && (
+                      <div
+                        ref={resultsSentinelRef}
+                        className="col-span-full flex items-center justify-center gap-2 py-4 text-neutral-500 text-[9px] tracking-[0.3em] uppercase"
+                        aria-hidden="true"
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500/70 animate-pulse" />
+                        Cargando más
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

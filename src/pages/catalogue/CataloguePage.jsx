@@ -7,27 +7,9 @@ import { ScrollToTop } from "../../components/ScrollToTopButton";
 import { SkeletonCard } from "../../components/SkeletonCard";
 import { GenderGlobe } from "../../components/GenderGlobe";
 import { SinStockBadge } from "../../components/SinStockBadge";
-import { sinStock } from "../../stock";
+import { sinStock, collator, ordenarPerfumes } from "../../stock";
 import { AddToCartButton } from "../../components/AddToCartButton";
-
-const collator = new Intl.Collator("es", {
-  sensitivity: "base",
-  numeric: true,
-});
-
-function ordenarPerfumes(lista) {
-  return [...lista].sort((a, b) => {
-    const porStock = Number(sinStock(a)) - Number(sinStock(b));
-    if (porStock) return porStock;
-
-    if (!a.brand !== !b.brand) return a.brand ? -1 : 1;
-
-    return (
-      collator.compare(a.brand || "", b.brand || "") ||
-      collator.compare(a.name || "", b.name || "")
-    );
-  });
-}
+import { useProgressiveList } from "../../hooks/useProgressiveList";
 
 const GENERO_A_URL = { male: "masculino", female: "femenino" };
 const TIPO_A_URL = { arab: "arabes", "no-arab": "no-arabes" };
@@ -125,6 +107,11 @@ export default function CataloguePage() {
   const hayFiltrosActivos =
     marcaFiltro !== "" || generoFiltro !== "" || tipoFiltro !== "";
 
+  const { visibleItems, hasMore, sentinelRef } = useProgressiveList(
+    perfumesFiltrados,
+    { initial: 16, step: 12, rootMargin: "900px 0px" },
+  );
+
   return (
     <>
       <section id="catalogue" className="bg-black py-22 px-4 sm:px-10 pt-32">
@@ -203,7 +190,7 @@ export default function CataloguePage() {
             </div>
           ) : (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-8">
-              {perfumesFiltrados.map((perfume) => (
+              {visibleItems.map((perfume) => (
                 <div
                   key={perfume.id}
                   onClick={() => {
@@ -216,6 +203,8 @@ export default function CataloguePage() {
                     <img
                       src={perfume.image_url}
                       alt={perfume.name}
+                      loading="lazy"
+                      decoding="async"
                       className={`w-full h-full object-contain p-4 sm:p-6 scale-150 sm:scale-125 sm:group-hover:scale-135 transition-transform duration-700 ${
                         sinStock(perfume) ? "grayscale" : ""
                       }`}
@@ -255,6 +244,17 @@ export default function CataloguePage() {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {!loading && hasMore && (
+            <div
+              ref={sentinelRef}
+              className="flex items-center justify-center gap-2 py-12 text-neutral-500 text-[10px] tracking-[0.3em] uppercase"
+              aria-hidden="true"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500/70 animate-pulse" />
+              Cargando más fragancias
             </div>
           )}
 
