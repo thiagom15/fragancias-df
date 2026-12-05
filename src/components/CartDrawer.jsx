@@ -3,6 +3,7 @@ import { IoClose, IoTrashOutline } from "react-icons/io5";
 import { FaShoppingCart } from "react-icons/fa";
 import { WHATSAPP_URL } from "../config";
 import { lockScroll, unlockScroll } from "../scrollLock";
+import { stockDisponible } from "../stock";
 
 const SWIPE_DISTANCE_THRESHOLD = 80;
 const SWIPE_VELOCITY_THRESHOLD = 0.5;
@@ -160,75 +161,98 @@ export function CartDrawer({
               </p>
             </div>
           ) : (
-            cartItems.map((item) => (
-              <div
-                key={item.id}
-                className="flex flex-col gap-3 bg-neutral-900/60 border border-white/5 rounded-lg p-4 relative"
-              >
-                <div className="flex items-start gap-4">
-                  <div className="w-20 h-20 bg-neutral-950 rounded-md overflow-hidden shrink-0 flex items-center justify-center border border-white/5">
-                    <img
-                      src={item.image_url}
-                      alt={item.name}
-                      className="w-full h-full object-contain p-2"
-                    />
+            cartItems.map((item) => {
+              const maximo = stockDisponible(item);
+              const alMaximo = item.quantity >= maximo;
+
+              return (
+                <div
+                  key={item.id}
+                  className="flex flex-col gap-3 bg-neutral-900/60 border border-white/5 rounded-lg p-4 relative"
+                >
+                  <div className="flex items-start gap-4">
+                    <div className="w-20 h-20 bg-neutral-950 rounded-md overflow-hidden shrink-0 flex items-center justify-center border border-white/5">
+                      <img
+                        src={item.image_url}
+                        alt={item.name}
+                        className="w-full h-full object-contain p-2"
+                      />
+                    </div>
+
+                    <div className="flex-1 min-w-0 pt-1">
+                      <p className="text-amber-500 text-[10px] tracking-[0.2em] uppercase truncate font-medium mb-1">
+                        {item.brand}
+                      </p>
+                      <h3 className="text-white text-sm font-serif truncate tracking-wide mb-2">
+                        {item.name}
+                      </h3>
+                      <div className="text-amber-400 font-bold text-base">
+                        $
+                        {((item.price || 18000) * item.quantity).toLocaleString(
+                          "es-AR",
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => onRemoveItem(item.id)}
+                      className="text-neutral-400 hover:text-red-500 bg-white/5 hover:bg-red-500/10 p-2 rounded-md transition-all cursor-pointer"
+                      aria-label="Eliminar producto"
+                    >
+                      <IoTrashOutline size={20} />
+                    </button>
                   </div>
 
-                  <div className="flex-1 min-w-0 pt-1">
-                    <p className="text-amber-500 text-[10px] tracking-[0.2em] uppercase truncate font-medium mb-1">
-                      {item.brand}
-                    </p>
-                    <h3 className="text-white text-sm font-serif truncate tracking-wide mb-2">
-                      {item.name}
-                    </h3>
-                    <div className="text-amber-400 font-bold text-base">
-                      $
-                      {((item.price || 18000) * item.quantity).toLocaleString(
-                        "es-AR",
+                  <div className="flex items-center justify-between border-t border-white/5 pt-3 mt-1">
+                    <span className="text-neutral-500 text-[11px] uppercase tracking-wider">
+                      Cantidad
+                      {Number.isFinite(maximo) && (
+                        <span
+                          className={`ml-2 normal-case tracking-normal ${
+                            maximo === 0
+                              ? "text-red-400/80"
+                              : alMaximo
+                                ? "text-amber-500/80"
+                                : "text-neutral-600"
+                          }`}
+                        >
+                          · {maximo === 0 ? "Sin stock" : `Máx. ${maximo}`}
+                        </span>
                       )}
+                    </span>
+
+                    <div className="flex items-center bg-black/50 border border-white/10 rounded-md overflow-hidden">
+                      <button
+                        onClick={() =>
+                          onUpdateQuantity(item.id, item.quantity - 1)
+                        }
+                        aria-label="Restar una unidad"
+                        className="px-4 py-1.5 text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer text-lg font-medium"
+                      >
+                        -
+                      </button>
+                      <span className="px-4 py-1 text-sm text-white font-bold min-w-10 text-center">
+                        {item.quantity}
+                      </span>
+                      <button
+                        onClick={() =>
+                          onUpdateQuantity(item.id, item.quantity + 1)
+                        }
+                        aria-label="Sumar una unidad"
+                        aria-disabled={alMaximo}
+                        className={`px-4 py-1.5 transition-colors text-lg font-medium ${
+                          alMaximo
+                            ? "text-white/20 cursor-not-allowed"
+                            : "text-white/70 hover:text-white hover:bg-white/10 cursor-pointer"
+                        }`}
+                      >
+                        +
+                      </button>
                     </div>
                   </div>
-
-                  <button
-                    onClick={() => onRemoveItem(item.id)}
-                    className="text-neutral-400 hover:text-red-500 bg-white/5 hover:bg-red-500/10 p-2 rounded-md transition-all cursor-pointer"
-                    aria-label="Eliminar producto"
-                  >
-                    <IoTrashOutline size={20} />
-                  </button>
                 </div>
-
-                <div className="flex items-center justify-between border-t border-white/5 pt-3 mt-1">
-                  <span className="text-neutral-500 text-[11px] uppercase tracking-wider">
-                    Cantidad
-                  </span>
-
-                  <div className="flex items-center bg-black/50 border border-white/10 rounded-md overflow-hidden">
-                    <button
-                      onClick={() =>
-                        onUpdateQuantity(item.id, item.quantity - 1)
-                      }
-                      aria-label="Restar una unidad"
-                      className="px-4 py-1.5 text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer text-lg font-medium"
-                    >
-                      -
-                    </button>
-                    <span className="px-4 py-1 text-sm text-white font-bold min-w-10 text-center">
-                      {item.quantity}
-                    </span>
-                    <button
-                      onClick={() =>
-                        onUpdateQuantity(item.id, item.quantity + 1)
-                      }
-                      aria-label="Sumar una unidad"
-                      className="px-4 py-1.5 text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer text-lg font-medium"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
 

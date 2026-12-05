@@ -5,6 +5,7 @@ import HomePage from "./pages/home/HomePage";
 import CataloguePage from "./pages/catalogue/CataloguePage";
 import { CartDrawer } from "./components/CartDrawer";
 import { CartProvider, useCart } from "./context/CartContext";
+import { ToastProvider } from "./context/ToastContext";
 import { Analytics } from "@vercel/analytics/react";
 import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -106,23 +107,25 @@ function MainLayout() {
 
 export function App() {
   return (
-    <CartProvider>
-      <Routes>
-        <Route path="/admin/login" element={<AdminLogin />} />
+    <ToastProvider>
+      <CartProvider>
+        <Routes>
+          <Route path="/admin/login" element={<AdminLogin />} />
 
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute>
-              <AdminDashboard />
-            </ProtectedRoute>
-          }
-        />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
 
-        <Route path="*" element={<MainLayout />} />
-      </Routes>
-      <Analytics />
-    </CartProvider>
+          <Route path="*" element={<MainLayout />} />
+        </Routes>
+        <Analytics />
+      </CartProvider>
+    </ToastProvider>
   );
 }
 
