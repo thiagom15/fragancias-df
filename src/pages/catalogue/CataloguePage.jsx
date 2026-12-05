@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { supabase } from "../../supabaseClient";
 import { ProductDrawer } from "../../components/ProductDrawer";
 import { WhatsAppButton } from "../../components/WhatsAppButton";
@@ -28,14 +29,47 @@ function ordenarPerfumes(lista) {
   });
 }
 
+const GENERO_A_URL = { male: "masculino", female: "femenino" };
+const TIPO_A_URL = { arab: "arabes", "no-arab": "no-arabes" };
+
+function desdeUrl(mapa, valorUrl) {
+  const valor = (valorUrl || "").toLowerCase();
+  return Object.keys(mapa).find((clave) => mapa[clave] === valor) || "";
+}
+
 export default function CataloguePage() {
   const [perfumes, setPerfumes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedPerfume, setSelectedPerfume] = useState(null);
 
-  const [marcaFiltro, setMarcaFiltro] = useState("");
-  const [generoFiltro, setGeneroFiltro] = useState("");
-  const [tipoFiltro, setTipoFiltro] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const marcaParam = searchParams.get("marca") || "";
+  const generoFiltro = desdeUrl(GENERO_A_URL, searchParams.get("genero"));
+  const tipoFiltro = desdeUrl(TIPO_A_URL, searchParams.get("tipo"));
+
+  const setFiltro = (clave, valor) => {
+    setSearchParams(
+      (prev) => {
+        const siguiente = new URLSearchParams(prev);
+        if (valor) siguiente.set(clave, valor);
+        else siguiente.delete(clave);
+        return siguiente;
+      },
+      { replace: true },
+    );
+  };
+
+  const limpiarFiltros = () => {
+    setSearchParams(
+      (prev) => {
+        const siguiente = new URLSearchParams(prev);
+        ["marca", "genero", "tipo"].forEach((clave) => siguiente.delete(clave));
+        return siguiente;
+      },
+      { replace: true },
+    );
+  };
 
   useEffect(() => {
     async function fetchPerfumes() {
@@ -60,6 +94,14 @@ export default function CataloguePage() {
         collator.compare,
       ),
     [perfumes],
+  );
+
+  const marcaFiltro = useMemo(
+    () =>
+      marcaParam
+        ? marcas.find((m) => collator.compare(m, marcaParam) === 0) || ""
+        : "",
+    [marcas, marcaParam],
   );
 
   const perfumesFiltrados = useMemo(() => {
@@ -96,7 +138,7 @@ export default function CataloguePage() {
                 </span>
                 <select
                   value={marcaFiltro}
-                  onChange={(e) => setMarcaFiltro(e.target.value)}
+                  onChange={(e) => setFiltro("marca", e.target.value)}
                   className="bg-black border border-white/10 focus:border-amber-500/60 outline-none text-white text-sm px-3 py-2 rounded-sm transition-colors"
                 >
                   <option value="">Todas</option>
@@ -114,7 +156,9 @@ export default function CataloguePage() {
                 </span>
                 <select
                   value={generoFiltro}
-                  onChange={(e) => setGeneroFiltro(e.target.value)}
+                  onChange={(e) =>
+                    setFiltro("genero", GENERO_A_URL[e.target.value] || "")
+                  }
                   className="bg-black border border-white/10 focus:border-amber-500/60 outline-none text-white text-sm px-3 py-2 rounded-sm transition-colors"
                 >
                   <option value="">Todos</option>
@@ -129,7 +173,9 @@ export default function CataloguePage() {
                 </span>
                 <select
                   value={tipoFiltro}
-                  onChange={(e) => setTipoFiltro(e.target.value)}
+                  onChange={(e) =>
+                    setFiltro("tipo", TIPO_A_URL[e.target.value] || "")
+                  }
                   className="bg-black border border-white/10 focus:border-amber-500/60 outline-none text-white text-sm px-3 py-2 rounded-sm transition-colors"
                 >
                   <option value="">Todos</option>
@@ -141,11 +187,7 @@ export default function CataloguePage() {
 
             {hayFiltrosActivos && (
               <button
-                onClick={() => {
-                  setMarcaFiltro("");
-                  setGeneroFiltro("");
-                  setTipoFiltro("");
-                }}
+                onClick={limpiarFiltros}
                 className="mt-3 text-neutral-400 hover:text-amber-500 text-[10px] tracking-[0.25em] uppercase underline underline-offset-4 transition-colors"
               >
                 Limpiar filtros
