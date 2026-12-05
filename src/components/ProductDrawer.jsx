@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { IoClose } from "react-icons/io5";
-import { FaShoppingCart } from "react-icons/fa";
+import { FaShoppingCart, FaShareAlt } from "react-icons/fa";
 import { useCart } from "../context/CartContext";
+import { useToast } from "../context/ToastContext";
 import { WHATSAPP_URL } from "../config";
 import { lockScroll, unlockScroll } from "../scrollLock";
 import { SinStockBadge } from "./SinStockBadge";
@@ -11,8 +12,31 @@ import { sinStock, stockDisponible } from "../stock";
 const SWIPE_DISTANCE_THRESHOLD = 80;
 const SWIPE_VELOCITY_THRESHOLD = 0.5;
 
+async function copiarAlPortapapeles(texto) {
+  try {
+    await navigator.clipboard.writeText(texto);
+    return true;
+  } catch {
+    try {
+      const area = document.createElement("textarea");
+      area.value = texto;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(area);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
 export function ProductDrawer({ isOpen, onClose, perfume: perfumeProp }) {
   const { addToCart } = useCart();
+  const { showToast } = useToast();
 
   const [isMounted, setIsMounted] = useState(isOpen);
   const [shownPerfume, setShownPerfume] = useState(perfumeProp);
@@ -83,6 +107,37 @@ export function ProductDrawer({ isOpen, onClose, perfume: perfumeProp }) {
   }, [isOpen]);
 
   const agotado = !!shownPerfume && sinStock(shownPerfume);
+
+  const handleShare = async () => {
+    if (!shownPerfume?.id) return;
+
+    const url = `${window.location.origin}/catalogue?perfume=${encodeURIComponent(
+      shownPerfume.id,
+    )}`;
+    const esTactil = window.matchMedia?.("(pointer: coarse)").matches;
+
+    if (esTactil && navigator.share) {
+      try {
+        await navigator.share({
+          title: `${shownPerfume.name} - Fragancias DF`,
+          text: `Mirá este perfume: ${shownPerfume.name} de ${shownPerfume.brand}`,
+          url,
+        });
+        return;
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+      }
+    }
+
+    const copiado = await copiarAlPortapapeles(url);
+    showToast({
+      type: copiado ? "success" : "error",
+      title: copiado ? "Enlace copiado" : "No se pudo copiar el enlace",
+      message: copiado ? shownPerfume.name : url,
+      detail: copiado ? "Ya podés pegarlo y compartirlo." : undefined,
+      groupKey: "compartir-perfume",
+    });
+  };
 
   const handleWhatsApp = () => {
     const message = `Hola! Me gustaría consultar por el perfume: ${shownPerfume?.name} de ${shownPerfume?.brand}`;
@@ -208,6 +263,15 @@ export function ProductDrawer({ isOpen, onClose, perfume: perfumeProp }) {
                 }`}
               />
               {agotado && <SinStockBadge size="lg" />}
+              <button
+                type="button"
+                onClick={handleShare}
+                aria-label="Compartir este perfume"
+                title="Compartir"
+                className="absolute top-3 right-3 z-20 w-10 h-10 flex items-center justify-center rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white/80 hover:text-amber-500 hover:border-amber-500/50 active:scale-90 cursor-pointer transition-all duration-300"
+              >
+                <FaShareAlt size={14} />
+              </button>
             </div>
 
             <div className="space-y-6">

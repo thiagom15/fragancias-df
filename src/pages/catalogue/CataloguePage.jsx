@@ -10,6 +10,7 @@ import { SinStockBadge } from "../../components/SinStockBadge";
 import { sinStock, collator, ordenarPerfumes } from "../../stock";
 import { AddToCartButton } from "../../components/AddToCartButton";
 import { useProgressiveList } from "../../hooks/useProgressiveList";
+import { useToast } from "../../context/ToastContext";
 
 const GENERO_A_URL = { male: "masculino", female: "femenino" };
 const TIPO_A_URL = { arab: "arabes", "no-arab": "no-arabes" };
@@ -23,6 +24,7 @@ export default function CataloguePage() {
   const [perfumes, setPerfumes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedPerfume, setSelectedPerfume] = useState(null);
+  const { showToast } = useToast();
 
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -103,6 +105,34 @@ export default function CataloguePage() {
       return coincideMarca && coincideGenero && coincideTipo;
     });
   }, [perfumes, marcaFiltro, generoFiltro, tipoFiltro]);
+
+  const perfumeParam = searchParams.get("perfume");
+
+  useEffect(() => {
+    if (!perfumeParam || loading) return;
+
+    const encontrado = perfumes.find((p) => String(p.id) === perfumeParam);
+
+    if (encontrado) {
+      setSelectedPerfume(encontrado);
+    } else {
+      showToast({
+        type: "info",
+        title: "Perfume no disponible",
+        message: "Ese perfume ya no está en el catálogo.",
+        groupKey: "perfume-no-encontrado",
+      });
+    }
+
+    setSearchParams(
+      (prev) => {
+        const siguiente = new URLSearchParams(prev);
+        siguiente.delete("perfume");
+        return siguiente;
+      },
+      { replace: true },
+    );
+  }, [perfumeParam, loading, perfumes, setSearchParams, showToast]);
 
   const hayFiltrosActivos =
     marcaFiltro !== "" || generoFiltro !== "" || tipoFiltro !== "";
