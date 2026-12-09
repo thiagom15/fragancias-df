@@ -1,5 +1,8 @@
-import { useState, useEffect } from "react";
-import { Navbar, Footer } from "./components";
+import { lazy, Suspense, useState, useEffect } from "react";
+import { Navbar } from "./components/Navbar";
+import { Footer } from "./components/Footer";
+import { WhatsAppButton } from "./components/WhatsAppButton";
+import { ScrollToTop } from "./components/ScrollToTopButton";
 import { Route, Routes, Navigate, Link } from "react-router-dom";
 import HomePage from "./pages/home/HomePage";
 import CataloguePage from "./pages/catalogue/CataloguePage";
@@ -7,9 +10,18 @@ import { CartDrawer } from "./components/CartDrawer";
 import { CartProvider, useCart } from "./context/CartContext";
 import { ToastProvider } from "./context/ToastContext";
 import { Analytics } from "@vercel/analytics/react";
-import AdminLogin from "./pages/admin/AdminLogin";
-import AdminDashboard from "./pages/admin/AdminDashboard";
 import { supabase } from "./supabaseClient";
+
+const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+
+function PantallaCarga({ texto = "Cargando..." }) {
+  return (
+    <div className="min-h-screen bg-black text-white flex items-center justify-center">
+      {texto}
+    </div>
+  );
+}
 
 function ProtectedRoute({ children }) {
   const [session, setSession] = useState(null);
@@ -31,11 +43,7 @@ function ProtectedRoute({ children }) {
   }, []);
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-black text-white flex items-center justify-center">
-        Verificando acceso...
-      </div>
-    );
+    return <PantallaCarga texto="Verificando acceso..." />;
   }
 
   if (!session) {
@@ -92,6 +100,9 @@ function MainLayout() {
 
       <Footer />
 
+      <WhatsAppButton />
+      <ScrollToTop />
+
       <CartDrawer
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
@@ -109,20 +120,22 @@ export function App() {
   return (
     <ToastProvider>
       <CartProvider>
-        <Routes>
-          <Route path="/admin/login" element={<AdminLogin />} />
+        <Suspense fallback={<PantallaCarga />}>
+          <Routes>
+            <Route path="/admin/login" element={<AdminLogin />} />
 
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute>
-                <AdminDashboard />
-              </ProtectedRoute>
-            }
-          />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              }
+            />
 
-          <Route path="*" element={<MainLayout />} />
-        </Routes>
+            <Route path="*" element={<MainLayout />} />
+          </Routes>
+        </Suspense>
         <Analytics />
       </CartProvider>
     </ToastProvider>

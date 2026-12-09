@@ -1,30 +1,25 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { lockScroll, unlockScroll } from "../scrollLock";
 import { PerfumeGame } from "./PerfumeGame";
 import { SnakeGame } from "./SnakeGame";
 
-export function MiniGameModal({ isOpen, onClose }) {
+export function MiniGameModal({ onClose }) {
   const [currentGame, setCurrentGame] = useState("perfume");
 
   useEffect(() => {
-    if (!isOpen) setCurrentGame("perfume");
-  }, [isOpen]);
+    lockScroll();
+    return () => unlockScroll();
+  }, []);
 
   const toggleGame = () => {
     setCurrentGame((prev) => (prev === "perfume" ? "snake" : "perfume"));
   };
 
-  return (
-    <>
-      <PerfumeGame
-        isOpen={isOpen && currentGame === "perfume"}
-        onClose={onClose}
-        onNextGame={toggleGame}
-      />
-      <SnakeGame
-        isOpen={isOpen && currentGame === "snake"}
-        onClose={onClose}
-        onNextGame={toggleGame}
-      />
-    </>
+  return currentGame === "perfume" ? (
+    <PerfumeGame onClose={onClose} onNextGame={toggleGame} />
+  ) : (
+    <SnakeGame onClose={onClose} onNextGame={toggleGame} />
   );
 }
+
+export default MiniGameModal;

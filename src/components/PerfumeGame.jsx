@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { IoClose } from "react-icons/io5";
 import { FaSprayCan } from "react-icons/fa";
 
-export function PerfumeGame({ isOpen, onClose, onNextGame }) {
+export function PerfumeGame({ onClose, onNextGame }) {
   const [score, setScore] = useState(0);
   const [timeLeft, setTimeLeft] = useState(15);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -21,14 +21,6 @@ export function PerfumeGame({ isOpen, onClose, onNextGame }) {
     return () => clearInterval(timer);
   }, [isPlaying, timeLeft]);
 
-  useEffect(() => {
-    if (isOpen) document.body.style.overflow = "hidden";
-    else document.body.style.overflow = "unset";
-    return () => {
-      document.body.style.overflow = "unset";
-    };
-  }, [isOpen]);
-
   const movePerfume = () => {
     if (!isPlaying) return;
     const top = Math.floor(Math.random() * 75) + 15;
@@ -43,8 +35,6 @@ export function PerfumeGame({ isOpen, onClose, onNextGame }) {
     setIsPlaying(true);
     movePerfume();
   };
-
-  if (!isOpen) return null;
 
   return createPortal(
     <div className="fixed inset-0 z-99999 flex items-center justify-center p-4 bg-black/95 backdrop-blur-md animate-in fade-in duration-300">

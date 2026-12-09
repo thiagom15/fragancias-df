@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { FaWhatsapp, FaInstagram, FaSprayCan } from "react-icons/fa";
-import { MiniGameModal } from "./MiniGameModal";
-import { WHATSAPP_URL } from "../config";
+import { WHATSAPP_URL, INSTAGRAM_URL } from "../config";
+
+const MiniGameModal = lazy(() => import("./MiniGameModal"));
 
 export function Footer() {
   const [isGameOpen, setIsGameOpen] = useState(false);
@@ -44,7 +45,7 @@ export function Footer() {
             </a>
 
             <a
-              href="https://www.instagram.com/fraganciass_df/"
+              href={INSTAGRAM_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="transition-transform hover:scale-110"
@@ -58,7 +59,11 @@ export function Footer() {
         </div>
       </div>
 
-      <MiniGameModal isOpen={isGameOpen} onClose={() => setIsGameOpen(false)} />
+      {isGameOpen && (
+        <Suspense fallback={null}>
+          <MiniGameModal onClose={() => setIsGameOpen(false)} />
+        </Suspense>
+      )}
     </footer>
   );
 }
