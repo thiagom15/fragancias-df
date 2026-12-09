@@ -8,125 +8,109 @@ const INITIAL_SNAKE = [{ x: 7, y: 7 }];
 const INITIAL_DIRECTION = { x: 0, y: -1 };
 const SPEED = 150;
 
-export function SnakeGame({ isOpen, onClose, onNextGame }) {
+export function SnakeGame({ onClose, onNextGame }) {
   const [snake, setSnake] = useState(INITIAL_SNAKE);
-  const [direction, setDirection] = useState(INITIAL_DIRECTION);
   const [food, setFood] = useState({ x: 3, y: 3 });
   const [score, setScore] = useState(0);
   const [gameOver, setGameOver] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
 
+  const directionRef = useRef(INITIAL_DIRECTION);
+  const lastMoveRef = useRef(INITIAL_DIRECTION);
   const touchStart = useRef({ x: 0, y: 0 });
 
-  useEffect(() => {
-    if (isOpen) document.body.style.overflow = "hidden";
-    else document.body.style.overflow = "unset";
-    return () => {
-      document.body.style.overflow = "unset";
-    };
-  }, [isOpen]);
-
-  const generateFood = useCallback(() => {
+  const generateFood = useCallback((body) => {
     let newFood;
-    while (true) {
+    do {
       newFood = {
         x: Math.floor(Math.random() * GRID_SIZE),
         y: Math.floor(Math.random() * GRID_SIZE),
       };
-      if (
-        !snake.some(
-          (segment) => segment.x === newFood.x && segment.y === newFood.y,
-        )
-      )
-        break;
-    }
+    } while (
+      body.some((segment) => segment.x === newFood.x && segment.y === newFood.y)
+    );
     setFood(newFood);
-  }, [snake]);
+  }, []);
+
+  const cambiarDireccion = useCallback((x, y) => {
+    const ultima = lastMoveRef.current;
+    if (x !== 0 && ultima.x !== 0) return;
+    if (y !== 0 && ultima.y !== 0) return;
+    directionRef.current = { x, y };
+  }, []);
 
   useEffect(() => {
     if (!isPlaying || gameOver) return;
 
-    const moveSnake = () => {
-      setSnake((prevSnake) => {
-        const head = prevSnake[0];
-        const newHead = { x: head.x + direction.x, y: head.y + direction.y };
+    const timer = setTimeout(() => {
+      const direction = directionRef.current;
+      const head = snake[0];
+      const newHead = { x: head.x + direction.x, y: head.y + direction.y };
 
-        if (
-          newHead.x < 0 ||
-          newHead.x >= GRID_SIZE ||
-          newHead.y < 0 ||
-          newHead.y >= GRID_SIZE
-        ) {
-          setGameOver(true);
-          setIsPlaying(false);
-          return prevSnake;
-        }
-        if (
-          prevSnake.some(
-            (segment) => segment.x === newHead.x && segment.y === newHead.y,
-          )
-        ) {
-          setGameOver(true);
-          setIsPlaying(false);
-          return prevSnake;
-        }
+      const chocaPared =
+        newHead.x < 0 ||
+        newHead.x >= GRID_SIZE ||
+        newHead.y < 0 ||
+        newHead.y >= GRID_SIZE;
+      const chocaCuerpo = snake.some(
+        (segment) => segment.x === newHead.x && segment.y === newHead.y,
+      );
 
-        const newSnake = [newHead, ...prevSnake];
-        if (newHead.x === food.x && newHead.y === food.y) {
-          setScore((prev) => prev + 10);
-          generateFood();
-        } else {
-          newSnake.pop();
-        }
-        return newSnake;
-      });
-    };
+      if (chocaPared || chocaCuerpo) {
+        setGameOver(true);
+        setIsPlaying(false);
+        return;
+      }
 
-    const interval = setInterval(moveSnake, SPEED);
-    return () => clearInterval(interval);
-  }, [isPlaying, direction, food, gameOver, generateFood]);
+      lastMoveRef.current = direction;
+
+      const comio = newHead.x === food.x && newHead.y === food.y;
+      const newSnake = [newHead, ...snake];
+      if (!comio) newSnake.pop();
+
+      setSnake(newSnake);
+      if (comio) {
+        setScore((prev) => prev + 10);
+        generateFood(newSnake);
+      }
+    }, SPEED);
+
+    return () => clearTimeout(timer);
+  }, [isPlaying, gameOver, snake, food, generateFood]);
 
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (!isPlaying || gameOver) return;
-      if (
-        [
-          "ArrowUp",
-          "ArrowDown",
-          "ArrowLeft",
-          "ArrowRight",
-          "w",
-          "a",
-          "s",
-          "d",
-        ].includes(e.key)
-      )
-        e.preventDefault();
+    if (!isPlaying || gameOver) return;
 
+    const handleKeyDown = (e) => {
       switch (e.key) {
         case "ArrowUp":
         case "w":
-          if (direction.y === 0) setDirection({ x: 0, y: -1 });
+          e.preventDefault();
+          cambiarDireccion(0, -1);
           break;
         case "ArrowDown":
         case "s":
-          if (direction.y === 0) setDirection({ x: 0, y: 1 });
+          e.preventDefault();
+          cambiarDireccion(0, 1);
           break;
         case "ArrowLeft":
         case "a":
-          if (direction.x === 0) setDirection({ x: -1, y: 0 });
+          e.preventDefault();
+          cambiarDireccion(-1, 0);
           break;
         case "ArrowRight":
         case "d":
-          if (direction.x === 0) setDirection({ x: 1, y: 0 });
+          e.preventDefault();
+          cambiarDireccion(1, 0);
           break;
         default:
           break;
       }
     };
+
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [direction, isPlaying, gameOver]);
+  }, [isPlaying, gameOver, cambiarDireccion]);
 
   const handleTouchStart = (e) => {
     touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -134,34 +118,27 @@ export function SnakeGame({ isOpen, onClose, onNextGame }) {
 
   const handleTouchEnd = (e) => {
     if (!isPlaying || gameOver) return;
-    const touchEnd = {
-      x: e.changedTouches[0].clientX,
-      y: e.changedTouches[0].clientY,
-    };
-    const deltaX = touchEnd.x - touchStart.current.x;
-    const deltaY = touchEnd.y - touchStart.current.y;
+    const deltaX = e.changedTouches[0].clientX - touchStart.current.x;
+    const deltaY = e.changedTouches[0].clientY - touchStart.current.y;
 
     if (Math.abs(deltaX) < 20 && Math.abs(deltaY) < 20) return;
 
     if (Math.abs(deltaX) > Math.abs(deltaY)) {
-      if (deltaX > 0 && direction.x === 0) setDirection({ x: 1, y: 0 });
-      else if (deltaX < 0 && direction.x === 0) setDirection({ x: -1, y: 0 });
+      cambiarDireccion(deltaX > 0 ? 1 : -1, 0);
     } else {
-      if (deltaY > 0 && direction.y === 0) setDirection({ x: 0, y: 1 });
-      else if (deltaY < 0 && direction.y === 0) setDirection({ x: 0, y: -1 });
+      cambiarDireccion(0, deltaY > 0 ? 1 : -1);
     }
   };
 
   const startGame = () => {
     setSnake(INITIAL_SNAKE);
-    setDirection(INITIAL_DIRECTION);
+    directionRef.current = INITIAL_DIRECTION;
+    lastMoveRef.current = INITIAL_DIRECTION;
     setScore(0);
     setGameOver(false);
     setIsPlaying(true);
-    generateFood();
+    generateFood(INITIAL_SNAKE);
   };
-
-  if (!isOpen) return null;
 
   return createPortal(
     <div className="fixed inset-0 z-99999 flex items-center justify-center p-4 bg-black/95 backdrop-blur-md animate-in fade-in duration-300">

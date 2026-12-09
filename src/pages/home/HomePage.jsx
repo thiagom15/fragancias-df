@@ -2,25 +2,30 @@ import { useEffect, useState } from "react";
 import home from "../../assets/home.avif";
 import CatalogueButton from "../../components/CatalogueButton";
 import FlechaSlideHome from "../../components/FlechaSlideHome";
-import { WhatsAppButton } from "../../components/WhatsAppButton";
-import Particles, { initParticlesEngine } from "@tsparticles/react";
-import { loadSlim } from "@tsparticles/slim";
 import { FeaturedSection } from "../../components/FeaturedPerfumes";
-import { ScrollToTop } from "../../components/ScrollToTopButton";
 import { InstagramFeed } from "../../components/InstagramFeed";
 
 export default function HomePage() {
-  const [init, setInit] = useState(false);
+  const [Particles, setParticles] = useState(null);
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
-    initParticlesEngine(async (engine) => {
-      await loadSlim(engine);
-    }).then(() => {
-      setInit(true);
-    });
-
     setIsMobile(window.innerWidth < 768);
+
+    let cancelado = false;
+
+    Promise.all([import("@tsparticles/react"), import("@tsparticles/slim")])
+      .then(async ([react, slim]) => {
+        await react.initParticlesEngine(async (engine) => {
+          await slim.loadSlim(engine);
+        });
+        if (!cancelado) setParticles(() => react.default);
+      })
+      .catch((error) => console.error("Error cargando partículas:", error));
+
+    return () => {
+      cancelado = true;
+    };
   }, []);
 
   const particlesOptions = {
@@ -49,17 +54,17 @@ export default function HomePage() {
   return (
     <div className="bg-black w-full overflow-x-hidden relative min-h-screen">
       <section className="relative h-screen w-full flex items-center px-6 sm:px-10 lg:px-20 overflow-hidden">
-        <WhatsAppButton />
-
         <div className="absolute inset-0">
           <img
             src={home}
+            fetchPriority="high"
+            decoding="async"
             className="w-full h-full object-cover z-0 select-none pointer-events-none"
             alt="DF Fragancias Home"
           />
           <div className="absolute inset-0 bg-linear-to-b from-black/70 via-black/50 to-black" />
 
-          {init && (
+          {Particles && (
             <Particles
               id="tsparticles"
               options={particlesOptions}
@@ -93,8 +98,6 @@ export default function HomePage() {
       <FeaturedSection />
 
       <InstagramFeed />
-
-      <ScrollToTop />
     </div>
   );
 }
