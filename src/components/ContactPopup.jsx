@@ -1,15 +1,22 @@
 import { useEffect } from "react";
 import { FaPhoneAlt, FaInstagram } from "react-icons/fa";
-import { WHATSAPP_URL, WHATSAPP_DISPLAY } from "../config";
+import {
+  WHATSAPP_URL,
+  WHATSAPP_DISPLAY,
+  INSTAGRAM_URL,
+  INSTAGRAM_USER,
+} from "../config";
 
-export default function ContactPopup({ isOpen, onClose, title, children }) {
+export default function ContactPopup({ isOpen, onClose, title }) {
   useEffect(() => {
+    if (!isOpen) return;
+
     const handleEsc = (e) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
-  }, [onClose]);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -41,7 +48,7 @@ export default function ContactPopup({ isOpen, onClose, title, children }) {
             </a>
 
             <a
-              href="https://www.instagram.com/fraganciass_df"
+              href={INSTAGRAM_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-3 text-sm hover:text-amber-500 transition-colors group"
@@ -49,7 +56,7 @@ export default function ContactPopup({ isOpen, onClose, title, children }) {
               <span className="text-amber-500 group-hover:scale-110 transition-transform">
                 <FaInstagram />
               </span>
-              @fraganciass_df
+              @{INSTAGRAM_USER}
             </a>
           </div>
         </div>

@@ -4,7 +4,7 @@ import { ProductDrawer } from "./ProductDrawer";
 import { SkeletonCard } from "./SkeletonCard";
 import { GenderGlobe } from "./GenderGlobe";
 import { SinStockBadge } from "./SinStockBadge";
-import { sinStock } from "../stock";
+import { sinStock, precioDe, actualizarPrecioBase } from "../stock";
 import { AddToCartButton } from "./AddToCartButton";
 
 export function FeaturedSection() {
@@ -31,6 +31,7 @@ export function FeaturedSection() {
         if (error) throw error;
 
         const dataToRender = data || [];
+        actualizarPrecioBase(dataToRender);
         setPerfumes([...dataToRender, ...dataToRender, ...dataToRender]);
         setActiveIndex(dataToRender.length);
       } catch (error) {
@@ -152,7 +153,6 @@ export function FeaturedSection() {
                     onClick={() => {
                       if (isActive) {
                         scrollPosition.current = window.scrollY;
-                        window.dispatchEvent(new Event("catalogue-card-click"));
                         setSelectedPerfume(perfume);
                       } else {
                         moveCarousel(offset > 0 ? 1 : -1);
@@ -201,10 +201,7 @@ export function FeaturedSection() {
                         {perfume.name}
                       </h3>
                       <div className="text-amber-500 font-bold text-lg tracking-wide">
-                        $
-                        {perfume.price
-                          ? Number(perfume.price).toLocaleString("es-AR")
-                          : "18.000"}
+                        ${precioDe(perfume).toLocaleString("es-AR")}
                       </div>
                     </div>
                   </div>

@@ -7,7 +7,7 @@ import { useToast } from "../context/ToastContext";
 import { WHATSAPP_URL } from "../config";
 import { lockScroll, unlockScroll } from "../scrollLock";
 import { SinStockBadge } from "./SinStockBadge";
-import { sinStock, stockDisponible } from "../stock";
+import { sinStock, stockDisponible, precioDe } from "../stock";
 
 const SWIPE_DISTANCE_THRESHOLD = 80;
 const SWIPE_VELOCITY_THRESHOLD = 0.5;
@@ -224,7 +224,6 @@ export function ProductDrawer({ isOpen, onClose, perfume: perfumeProp }) {
       />
 
       <div
-        id="product-drawer-panel"
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
@@ -285,7 +284,7 @@ export function ProductDrawer({ isOpen, onClose, perfume: perfumeProp }) {
               </div>
 
               <div className="text-amber-500 font-bold text-lg sm:text-xl tracking-wide">
-                ${Number(shownPerfume?.price || 18000).toLocaleString("es-AR")}
+                ${precioDe(shownPerfume).toLocaleString("es-AR")}
               </div>
 
               {!agotado && Number.isFinite(stockDisponible(shownPerfume)) && (

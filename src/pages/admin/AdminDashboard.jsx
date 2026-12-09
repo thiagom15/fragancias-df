@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../supabaseClient";
 import { useNavigate } from "react-router-dom";
 import { FaSignOutAlt, FaSearch, FaCheck, FaPlus, FaTag } from "react-icons/fa";
+import { precioGlobal, actualizarPrecioBase } from "../../stock";
 
 function PrecioGlobalForm({ precioInicial, onPrecioActualizado }) {
   const [precio, setPrecio] = useState(precioInicial);
@@ -163,8 +164,9 @@ export default function AdminDashboard() {
 
     if (perfumesData) {
       setPerfumes(perfumesData);
+      actualizarPrecioBase(perfumesData);
       if (perfumesData.length > 0) {
-        setPrecioInicial(perfumesData[0].price || 18000);
+        setPrecioInicial(precioGlobal());
       }
     }
 
@@ -232,6 +234,7 @@ export default function AdminDashboard() {
   };
 
   const handlePrecioActualizado = useCallback((nuevoPrecio) => {
+    actualizarPrecioBase([{ price: nuevoPrecio }]);
     setPerfumes((prev) => prev.map((p) => ({ ...p, price: nuevoPrecio })));
   }, []);
 
