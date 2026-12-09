@@ -8,12 +8,17 @@ import { useCart } from "../context/CartContext";
 import { supabase } from "../supabaseClient";
 import { GenderGlobe } from "./GenderGlobe";
 import { SinStockBadge } from "./SinStockBadge";
-import { sinStock, ordenarPerfumes } from "../stock";
+import {
+  sinStock,
+  ordenarPerfumes,
+  precioDe,
+  actualizarPrecioBase,
+} from "../stock";
 import { AddToCartButton } from "./AddToCartButton";
 import { useProgressiveList } from "../hooks/useProgressiveList";
+import { FaBars, FaTimes, FaSearch, FaShoppingCart } from "react-icons/fa";
 
 const MAX_RESULTADOS = 300;
-import { FaBars, FaTimes, FaSearch, FaShoppingCart } from "react-icons/fa";
 
 export function Navbar() {
   const navigate = useNavigate();
@@ -157,7 +162,10 @@ export function Navbar() {
           .limit(MAX_RESULTADOS);
 
         if (error) throw error;
-        if (!cancelado) setResults(data || []);
+        if (!cancelado) {
+          actualizarPrecioBase(data);
+          setResults(data || []);
+        }
       } catch (error) {
         console.error("Error buscando perfumes:", error.message);
       } finally {
@@ -356,107 +364,103 @@ export function Navbar() {
             </div>
           )}
 
-          {(loading ||
-            (isResultsOpen &&
-              searchTerm.trim() &&
-              (isDesktop || isMobileSearchOpen))) && (
-            <div
-              ref={resultsRef}
-              className="w-full bg-neutral-950/95 backdrop-blur-2xl border border-white/10 rounded-2xl p-4 sm:p-6 shadow-[0_10px_40px_rgba(0,0,0,0.9)] z-40 transition-all duration-300"
-            >
-              {loading ? (
-                <div>
-                  <div className="h-3 w-32 bg-neutral-800/80 rounded-sm mb-4 animate-skeleton"></div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                    {[...Array(4)].map((_, i) => (
-                      <SkeletonCard key={i} />
-                    ))}
+          {isResultsOpen &&
+            searchTerm.trim() &&
+            (isDesktop || isMobileSearchOpen) && (
+              <div
+                ref={resultsRef}
+                className="w-full bg-neutral-950/95 backdrop-blur-2xl border border-white/10 rounded-2xl p-4 sm:p-6 shadow-[0_10px_40px_rgba(0,0,0,0.9)] z-40 transition-all duration-300"
+              >
+                {loading ? (
+                  <div>
+                    <div className="h-3 w-32 bg-neutral-800/80 rounded-sm mb-4 animate-pulse"></div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                      {[...Array(4)].map((_, i) => (
+                        <SkeletonCard key={i} />
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ) : results.length === 0 ? (
-                <div className="text-center text-neutral-500 text-xs tracking-widest py-4 uppercase">
-                  No se encontraron perfumes con "{searchTerm}"
-                </div>
-              ) : (
-                <div>
-                  <p className="text-neutral-400 text-[10px] tracking-[0.2em] uppercase mb-3 text-center sm:text-left">
-                    Resultados encontrados (
-                    {results.length >= MAX_RESULTADOS
-                      ? `${MAX_RESULTADOS}+`
-                      : results.length}
-                    )
-                  </p>
-                  <div
-                    ref={setResultsScrollRoot}
-                    className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 max-h-[60vh] overflow-y-auto overscroll-contain p-1"
-                  >
-                    {resultadosVisibles.map((perfume) => (
-                      <div
-                        key={perfume.id}
-                        className="search-result-card group cursor-pointer flex flex-col justify-between relative overflow-hidden bg-neutral-900/50 border border-white/5 rounded-sm transition-all duration-500 hover:border-amber-500/50 hover:bg-neutral-900/80"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          setSelectedPerfume(perfume);
-                        }}
-                      >
-                        <div className="relative aspect-3/4 flex items-center justify-center overflow-hidden bg-neutral-900">
-                          <img
-                            src={perfume.image_url}
-                            alt={perfume.name}
-                            loading="lazy"
-                            decoding="async"
-                            className={`w-full scale-150 h-full object-contain p-3 transition-transform duration-700 group-hover:scale-145 ${
-                              sinStock(perfume) ? "grayscale" : ""
-                            }`}
-                          />
-                          {sinStock(perfume) && <SinStockBadge size="sm" />}
-                          <AddToCartButton
-                            perfume={perfume}
-                            size="sm"
-                            className="bottom-2 right-2"
-                          />
-                          <GenderGlobe
-                            isMale={perfume.is_male}
-                            className="absolute bottom-2 left-2"
-                          />
-                        </div>
-                        <div className="bg-black/40 py-1 px-2 text-center text-neutral-500 text-[9px] tracking-wider uppercase border-t border-b border-white/5">
-                          Imagen ilustrativa
-                        </div>
-                        <div className="p-3 text-center flex flex-col grow justify-between">
-                          <div>
-                            <p className="text-amber-500 text-[9px] tracking-[0.2em] uppercase mb-1 font-medium">
-                              {perfume.brand}
-                            </p>
-                            <h3 className="text-white text-xs font-serif mb-1 tracking-wide line-clamp-1 transition-colors">
-                              {perfume.name}
-                            </h3>
+                ) : results.length === 0 ? (
+                  <div className="text-center text-neutral-500 text-xs tracking-widest py-4 uppercase">
+                    No se encontraron perfumes con "{searchTerm}"
+                  </div>
+                ) : (
+                  <div>
+                    <p className="text-neutral-400 text-[10px] tracking-[0.2em] uppercase mb-3 text-center sm:text-left">
+                      Resultados encontrados (
+                      {results.length >= MAX_RESULTADOS
+                        ? `${MAX_RESULTADOS}+`
+                        : results.length}
+                      )
+                    </p>
+                    <div
+                      ref={setResultsScrollRoot}
+                      className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 max-h-[60vh] overflow-y-auto overscroll-contain p-1"
+                    >
+                      {resultadosVisibles.map((perfume) => (
+                        <div
+                          key={perfume.id}
+                          className="search-result-card group cursor-pointer flex flex-col justify-between relative overflow-hidden bg-neutral-900/50 border border-white/5 rounded-sm transition-all duration-500 hover:border-amber-500/50 hover:bg-neutral-900/80"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setSelectedPerfume(perfume);
+                          }}
+                        >
+                          <div className="relative aspect-3/4 flex items-center justify-center overflow-hidden bg-neutral-900">
+                            <img
+                              src={perfume.image_url}
+                              alt={perfume.name}
+                              loading="lazy"
+                              decoding="async"
+                              className={`w-full scale-150 h-full object-contain p-3 transition-transform duration-700 group-hover:scale-145 ${
+                                sinStock(perfume) ? "grayscale" : ""
+                              }`}
+                            />
+                            {sinStock(perfume) && <SinStockBadge size="sm" />}
+                            <AddToCartButton
+                              perfume={perfume}
+                              size="sm"
+                              className="bottom-2 right-2"
+                            />
+                            <GenderGlobe
+                              isMale={perfume.is_male}
+                              className="absolute bottom-2 left-2"
+                            />
                           </div>
-                          <div className="text-amber-500 font-bold text-xs tracking-wide">
-                            $
-                            {perfume.price
-                              ? Number(perfume.price).toLocaleString("es-AR")
-                              : "18.000"}
+                          <div className="bg-black/40 py-1 px-2 text-center text-neutral-500 text-[9px] tracking-wider uppercase border-t border-b border-white/5">
+                            Imagen ilustrativa
+                          </div>
+                          <div className="p-3 text-center flex flex-col grow justify-between">
+                            <div>
+                              <p className="text-amber-500 text-[9px] tracking-[0.2em] uppercase mb-1 font-medium">
+                                {perfume.brand}
+                              </p>
+                              <h3 className="text-white text-xs font-serif mb-1 tracking-wide line-clamp-1 transition-colors">
+                                {perfume.name}
+                              </h3>
+                            </div>
+                            <div className="text-amber-500 font-bold text-xs tracking-wide">
+                              ${precioDe(perfume).toLocaleString("es-AR")}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
-                    {hayMasResultados && (
-                      <div
-                        ref={resultsSentinelRef}
-                        className="col-span-full flex items-center justify-center gap-2 py-4 text-neutral-500 text-[9px] tracking-[0.3em] uppercase"
-                        aria-hidden="true"
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500/70 animate-pulse" />
-                        Cargando más
-                      </div>
-                    )}
+                      ))}
+                      {hayMasResultados && (
+                        <div
+                          ref={resultsSentinelRef}
+                          className="col-span-full flex items-center justify-center gap-2 py-4 text-neutral-500 text-[9px] tracking-[0.3em] uppercase"
+                          aria-hidden="true"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500/70 animate-pulse" />
+                          Cargando más
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
         </div>
       </div>
 
@@ -480,7 +484,6 @@ function SearchInput({
   setSearchTerm,
   setIsResultsOpen,
   handleClear,
-  autoFocus = false,
   inputRef = null,
 }) {
   return (
@@ -499,7 +502,6 @@ function SearchInput({
         }}
         placeholder="Buscar perfume..."
         className="w-full bg-transparent text-white text-xs placeholder-neutral-500 focus:outline-none tracking-wide h-full"
-        autoFocus={autoFocus}
       />
       <div className="w-6 flex items-center justify-center shrink-0">
         {searchTerm && (

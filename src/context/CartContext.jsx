@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, useMemo } from "react";
 import { supabase } from "../supabaseClient";
 import { useToast } from "./ToastContext";
-import { sinStock, stockDisponible } from "../stock";
+import { sinStock, stockDisponible, precioDe } from "../stock";
 
 const CartContext = createContext();
 
@@ -19,7 +19,7 @@ export function CartProvider({ children }) {
         .map((item) => ({
           ...item,
           quantity: Math.max(1, Number(item.quantity) || 1),
-          price: Number(item.price) || 18000,
+          price: precioDe(item),
         }));
     } catch {
       return [];
@@ -198,8 +198,6 @@ export function CartProvider({ children }) {
     );
   };
 
-  const clearCart = () => setCartItems([]);
-
   const totalCount = useMemo(
     () =>
       cartItems.reduce((acc, item) => acc + (Number(item.quantity) || 0), 0),
@@ -209,8 +207,7 @@ export function CartProvider({ children }) {
   const totalPrice = useMemo(
     () =>
       cartItems.reduce(
-        (total, item) =>
-          total + (Number(item.price) || 18000) * (Number(item.quantity) || 0),
+        (total, item) => total + precioDe(item) * (Number(item.quantity) || 0),
         0,
       ),
     [cartItems],
@@ -227,7 +224,6 @@ export function CartProvider({ children }) {
         addToCart,
         updateQuantity,
         removeItem,
-        clearCart,
       }}
     >
       {children}

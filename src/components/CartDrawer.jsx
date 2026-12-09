@@ -3,7 +3,7 @@ import { IoClose, IoTrashOutline } from "react-icons/io5";
 import { FaShoppingCart } from "react-icons/fa";
 import { WHATSAPP_URL } from "../config";
 import { lockScroll, unlockScroll } from "../scrollLock";
-import { stockDisponible } from "../stock";
+import { stockDisponible, precioDe } from "../stock";
 
 const SWIPE_DISTANCE_THRESHOLD = 80;
 const SWIPE_VELOCITY_THRESHOLD = 0.5;
@@ -60,7 +60,7 @@ export function CartDrawer({
     let message =
       "Hola! Me gustaría realizar el siguiente pedido de perfumes:\n\n";
     cartItems.forEach((item, index) => {
-      message += `${index + 1}. *${item.name}* (${item.brand}) x${item.quantity} - $${((item.price || 18000) * item.quantity).toLocaleString("es-AR")}\n`;
+      message += `${index + 1}. *${item.name}* (${item.brand}) x${item.quantity} - $${(precioDe(item) * item.quantity).toLocaleString("es-AR")}\n`;
     });
     message += `\n*Total a pagar: $${totalPrice.toLocaleString("es-AR")}*`;
     window.open(
@@ -129,6 +129,9 @@ export function CartDrawer({
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
         inert={!isOpen}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Carrito de compras"
         className={`fixed top-0 right-0 h-full w-full sm:w-112.5 bg-neutral-950 border-l border-white/10 z-50 shadow-2xl transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] transform will-change-transform ${
           isOpen ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"
         }`}
@@ -188,7 +191,7 @@ export function CartDrawer({
                       </h3>
                       <div className="text-amber-400 font-bold text-base">
                         $
-                        {((item.price || 18000) * item.quantity).toLocaleString(
+                        {(precioDe(item) * item.quantity).toLocaleString(
                           "es-AR",
                         )}
                       </div>

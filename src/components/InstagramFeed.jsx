@@ -1,15 +1,21 @@
 import { useEffect, useState } from "react";
 import { FaInstagram } from "react-icons/fa";
+import { INSTAGRAM_URL, INSTAGRAM_USER } from "../config";
+
+const BEHOLD_URL = import.meta.env.VITE_BEHOLD_FEED_URL;
 
 export function InstagramFeed() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!BEHOLD_URL) {
+      setLoading(false);
+      return;
+    }
+
     async function fetchPosts() {
       try {
-        const BEHOLD_URL = import.meta.env.VITE_BEHOLD_FEED_URL;
-
         const response = await fetch(BEHOLD_URL);
         if (!response.ok) throw new Error("No se pudo cargar el feed");
         const data = await response.json();
@@ -31,7 +37,7 @@ export function InstagramFeed() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="text-center mb-10">
           <a
-            href="https://www.instagram.com/fraganciass_df"
+            href={INSTAGRAM_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-neutral-400 hover:text-amber-500 transition-colors group"
@@ -44,7 +50,7 @@ export function InstagramFeed() {
               Seguinos en Instagram
             </span>
           </a>
-          <p className="text-neutral-600 text-xs mt-2">@fraganciass_df</p>
+          <p className="text-neutral-600 text-xs mt-2">@{INSTAGRAM_USER}</p>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-4">

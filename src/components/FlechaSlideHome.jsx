@@ -5,23 +5,15 @@ export default function FlechaSlideHome() {
 
   useEffect(() => {
     const handleScroll = () => {
-      const footer = document.getElementById("footer");
-      const featured = document.getElementById("featured");
+      const siguiente =
+        document.getElementById("featured") ||
+        document.getElementById("footer");
+      if (!siguiente) return;
 
-      if (!footer) return;
-      if (!featured) return;
-
-      const footerRect = footer.getBoundingClientRect();
-      const featuredRect = featured.getBoundingClientRect();
-
-      const footerVisible = footerRect.top < window.innerHeight;
-      const featuredVisible = featuredRect.top < window.innerHeight;
-
-      setVisible(!footerVisible);
-      setVisible(!featuredVisible);
+      setVisible(siguiente.getBoundingClientRect().top >= window.innerHeight);
     };
 
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
 
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
